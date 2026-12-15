@@ -76,7 +76,8 @@ function geral() {
       <div style="--cor:var(--nec)"><div class="l">Caixa nas corretoras</div><div class="v">${brl(t.caixa_total)}</div><div class="p">${t.movimentos_pendentes ? `${brl(t.movimentos_pendentes)} em transferências pendentes` : "nenhuma transferência pendente"}</div></div>
       <div style="--cor:var(--renda)"><div class="l">Maior posição</div><div class="v">${esc(d.concentracao.maior?.ticker || "—")}</div><div class="p">${d.concentracao.maior ? `${pct(d.concentracao.maior.pct, 1)} do patrimônio` : ""}</div></div>
     </div>
-    ${d.alertas.length ? `<div class="lista-alertas secao">${d.alertas.map((a) => `<div class="faixa ${NIVEL[a.nivel] || "info"}">${esc(a.texto)}</div>`).join("")}</div>` : ""}
+    ${d.alertas.length ? `<section class="secao"><div class="painel alertas-compactas"><h3>Pontos de atenção <span class="etiqueta">${d.alertas.length}</span></h3>
+      <ul>${d.alertas.map((a) => `<li class="${NIVEL[a.nivel] || "info"}">${esc(a.texto)}</li>`).join("")}</ul></div></section>` : ""}
     <div class="grade c2 estreita secao">
       <section class="painel"><h3>Alocação: onde você está × onde quer chegar</h3>
         <p class="pequeno mudo" style="margin-bottom:12px">A barra é o que você tem hoje; o traço preto é a meta da classe.</p>

@@ -1,6 +1,4 @@
 """Mercado: produtos, itens ligados a lançamentos, compras, resumos, preços e lista de compras."""
-import datetime as dt
-
 from gestao import api, mercado
 from .base import BaseTest
 
@@ -253,7 +251,7 @@ class TestItensELancamentos(MercadoBase):
         self.assertIsNone(row["lancamento_id"])
 
     def test_ligar_itens_soltos_a_um_lancamento(self):
-        r = self.compra([self.item("Arroz", 20), self.item("Feijão", 8)], lancamento="nenhum")
+        self.compra([self.item("Arroz", 20), self.item("Feijão", 8)], lancamento="nenhum")
         res = mercado.lancamento_da_compra(self.con, self.pid, {"data": "2026-12-10", "loja": "Zaffari"},
                                            hoje=self.hoje)
         self.assertEqual(res["itens"], 2)

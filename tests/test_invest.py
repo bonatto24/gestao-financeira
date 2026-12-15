@@ -1,5 +1,4 @@
 """Investimentos: alocação do aporte, operações, indicadores, projeções, Monte Carlo e rotas."""
-import datetime as dt
 import math
 
 from gestao import api, invest
@@ -175,6 +174,14 @@ class TestAlocacao(InvestBase):
         r = self.resumo()
         self.assertTrue(any("ideais somam" in a["texto"] for a in r["alertas"]))
 
+    def test_alerta_de_desvio_concorda_com_o_nome_da_classe(self):
+        self.metas(renda_fixa=50, acoes=50)
+        self.ativo("renda_fixa", "Tesouro Selic", qtd=1, preco=100)
+        self.ativo("acoes", "AAAA3", qtd=1, preco=900)
+        textos = [a["texto"] for a in self.resumo()["alertas"] if "p.p." in a["texto"]]
+        self.assertTrue(any(t.startswith("Renda fixa está ") for t in textos), textos)
+        self.assertTrue(any(t.startswith("Ações estão ") for t in textos), textos)
+
 
 class TestVenderEConcentracao(InvestBase):
     def test_lista_de_venda(self):
@@ -230,7 +237,7 @@ class TestOperacoes(InvestBase):
     def test_venda_gera_resultado_e_mantem_preco_medio(self):
         self.op(tipo="compra", quantidade=10, preco=10, aplicar=True)
         self.op(tipo="compra", quantidade=10, preco=20, aplicar=True)
-        r = self.op(tipo="venda", quantidade=5, preco=30, aplicar=True)
+        self.op(tipo="venda", quantidade=5, preco=30, aplicar=True)
         p = self.pos()
         self.assertEqual(p["quantidade"], 15)
         self.assertAlmostEqual(p["preco_medio"], 15, places=4)

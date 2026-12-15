@@ -294,6 +294,12 @@ dialog::backdrop { background: rgba(10, 26, 30, .5); }
 .etiqueta.amarela { background: var(--limite-fundo); color: #7a5300; }
 .pos { color: var(--verde); } .neg { color: var(--vermelho); }
 .lista-alertas { display: grid; gap: 8px; margin: 0 0 18px; }
+.alertas-compactas ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; }
+.alertas-compactas li { position: relative; padding: 9px 0 9px 22px; border-top: 1px solid var(--linha, #e3e8ec); font-size: .93rem; }
+.alertas-compactas li:first-child { border-top: 0; }
+.alertas-compactas li::before { content: ""; position: absolute; left: 4px; top: 1.1em; width: 9px; height: 9px; border-radius: 50%; background: var(--brand); }
+.alertas-compactas li.atencao::before { background: var(--limite, #d79a1b); }
+.alertas-compactas li.falta::before { background: var(--vermelho, #d24c4c); }
 .barra-ferr { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
 .barra-ferr label { display: grid; gap: 4px; font-size: .82rem; color: var(--ink-3); font-weight: 600; }
 .barra-ferr input, .barra-ferr select { min-width: 120px; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--surface); }

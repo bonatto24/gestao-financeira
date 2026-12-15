@@ -395,7 +395,8 @@ def _alertas(classes, todos, cfg, totais, conc, hoje) -> list[dict]:
     for c in classes:
         if c["fora_banda"]:
             lado = "acima" if c["desvio_pp"] > 0 else "abaixo"
-            add("aviso", f"{c['nome']} está {_br(abs(c['desvio_pp']))} p.p. {lado} do alvo "
+            verbo = "estão" if c["nome"].split()[0].lower().endswith("s") else "está"      # Ações estão, Renda fixa está
+            add("aviso", f"{c['nome']} {verbo} {_br(abs(c['desvio_pp']))} p.p. {lado} do alvo "
                          f"(tolerância de {cfg['banda_pp']:.0f} p.p.).")
         if c["pct_ideal"] > 0 and not c["ativos"]:
             add("info", f"{c['nome']} tem meta de {c['pct_ideal']:.0f}% mas nenhum ativo cadastrado.")

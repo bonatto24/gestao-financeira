@@ -1,7 +1,7 @@
 """Rotas de Investimentos (resumo, rebalanceamento, projeções, operações, cotações)."""
 from __future__ import annotations
 
-from . import calc, invest
+from . import invest
 from .api import ErroApi, Req, _checar_pessoa, _float, _int, _pos, rota
 
 CONFIG_CAMPOS = {
