@@ -171,6 +171,7 @@ export function confirmar(titulo, texto, rotulo = "Excluir") {
 
 // Ícones de linha (24×24)
 export const ICONE = {
+  pessoas: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.4"/><path d="M17 14.2c2.4.3 4 2.2 4 4.8"/>',
   painel: '<path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/>',
   anual: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/>',
   metas: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',

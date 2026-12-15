@@ -3,6 +3,7 @@ import { $, aviso, esc, formulario, icone, api, tentar } from "./util.js";
 import { S, carregarBase, carregarCadastros, escolherPessoa } from "./estado.js";
 
 const PAGINAS = {
+  geral: { rotulo: "Todas as pessoas", icone: "pessoas", mod: () => import("./paginas/geral.js") },
   painel: { rotulo: "Painel do mês", icone: "painel", mod: () => import("./paginas/painel.js") },
   anual: { rotulo: "Balanço anual", icone: "anual", mod: () => import("./paginas/anual.js") },
   metas: { rotulo: "Metas", icone: "metas", mod: () => import("./paginas/metas.js") },
@@ -22,13 +23,13 @@ function lerHash() {
   const pagina = PAGINAS[nome] ? nome : "painel";
   const hoje = S.hoje;
   const ano = Number(a) || periodo.ano || hoje.getFullYear();
-  const mes = Number(b) || (pagina === "painel" ? periodo.mes || hoje.getMonth() + 1 : 1);
+  const mes = Number(b) || (pagina === "painel" || pagina === "geral" ? periodo.mes || hoje.getMonth() + 1 : 1);
   return { pagina, ano, mes: Math.min(Math.max(mes, 1), 12) };
 }
 
 export function menu(atual) {
   const ano = periodo.ano || S.hoje.getFullYear(), mes = periodo.mes || S.hoje.getMonth() + 1;
-  const href = (k) => k === "painel" ? `#/painel/${ano}/${mes}` : (k === "anual" || k === "metas") ? `#/${k}/${ano}` : `#/${k}`;
+  const href = (k) => (k === "painel" || k === "geral") ? `#/${k}/${ano}/${mes}` : (k === "anual" || k === "metas") ? `#/${k}/${ano}` : `#/${k}`;
   let ultimoGrupo = 0;
   const itens = Object.entries(PAGINAS).map(([k, p]) => {
     const sep = (p.grupo || 0) !== ultimoGrupo ? '<div class="sep"></div>' : "";
@@ -96,7 +97,7 @@ function boasVindas() {
 
 export async function rotear() {
   const { pagina, ano, mes } = lerHash();
-  if (pagina === "painel" || pagina === "anual" || pagina === "metas") { periodo.ano = ano; if (pagina === "painel") periodo.mes = mes; }
+  if (["painel", "geral", "anual", "metas"].includes(pagina)) { periodo.ano = ano; if (pagina === "painel" || pagina === "geral") periodo.mes = mes; }
   const el = $("#conteudo");
   await tentar(() => carregarBase());
   if (!S.pid) {

@@ -15,7 +15,7 @@ export async function render(el) {
       <h2>5. Metas, balanço e patrimônio</h2>
       <p>Em <a href="#/metas">Metas</a>, crie objetivos (viagem, reserva…) e ligue cada aporte de poupança a uma meta. O <a href="#/anual">Balanço anual</a> soma os 12 meses; troque o ano nas setas, sem criar nada novo. Em <a href="#/patrimonio">Patrimônio</a> fica o que você tem: reservas, investimentos, veículos, imóveis e bens.</p>
       <h2>6. Mais de uma pessoa</h2>
-      <p>Use “Adicionar pessoa” no menu. Cada pessoa tem dados separados dentro do mesmo programa — não precisa de outro arquivo.</p>
+      <p>Use “Adicionar pessoa” no menu. Cada pessoa tem dados separados dentro do mesmo programa — não precisa de outro arquivo. Em <a href="#/geral">Todas as pessoas</a> você vê tudo somado: mês, ano e patrimônio, com cada pessoa lado a lado.</p>
       <h2>7. Seus dados</h2>
       <p>Tudo fica gravado no seu computador, na pasta <code>dados/</code>, e nada é enviado pela internet. O programa guarda uma cópia por dia em <code>dados/backups/</code>. Em <a href="#/config">Configurações</a> você baixa um backup completo ou importa uma planilha antiga.</p>
     </article>`;

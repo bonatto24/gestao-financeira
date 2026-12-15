@@ -4,7 +4,7 @@ Programa local para organizar suas finanças: **várias pessoas no mesmo app, qu
 
 - Nada é enviado para a internet. Os dados ficam num arquivo SQLite na pasta `dados/`.
 - Não precisa instalar bibliotecas: só o Python 3.10 ou mais novo.
-- Cada pessoa tem lançamentos, cartões, metas e patrimônio separados.
+- Cada pessoa tem lançamentos, cartões, metas e patrimônio separados, e a tela **Todas as pessoas** mostra tudo somado.
 - Os meses de qualquer ano aparecem sozinhos: é só navegar para frente ou para trás.
 
 ## Como começar
@@ -24,6 +24,7 @@ Quer só conhecer? `python3 -m gestao demo` cria uma pessoa de exemplo com dados
 
 | Tela | O que tem |
 | --- | --- |
+| **Todas as pessoas** | Soma de todo mundo: termômetro e totais do mês, tabela com cada pessoa lado a lado, categorias somadas, o ano mês a mês (saldo geral e o de cada pessoa) e o patrimônio somado. Os dados de cada pessoa continuam separados |
 | **Painel do mês** | Termômetro de gastos (verde até 80%, amarelo até 100%, vermelho acima), receitas, necessidades, desejos, poupança, parcelas e saldo; regra 50/30/20 com quanto ainda resta de cada fatia; limite e fatura de cada cartão; para onde o dinheiro foi, por categoria; gastos por dia; entradas fixas e lançamentos do mês com “pago/recebido”; parcelas do mês |
 | **Balanço anual** | Soma dos 12 meses, termômetro do ano, entradas × saídas, poupado, parcelas, total por cartão, receitas e despesas mês a mês, categorias e objetivos do ano com check |
 | **Metas** | Metas com valor total, progresso, aportes mês a mês (acumulando entre os anos) e ligação de cada aporte de poupança a uma meta |

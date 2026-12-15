@@ -501,3 +501,109 @@ def resumo_patrimonio(con, pid) -> dict:
             totais[r["secao"]] += float(r["valor"] or 0)
     return {"secoes": secoes, "totais": {k: r2(v) for k, v in totais.items()},
             "total_geral": r2(sum(totais.values()))}
+
+
+# ------------------------------------------------------------ visão geral (todas as pessoas)
+
+def _pessoas(con) -> list[dict]:
+    return [dict(r) for r in con.execute("SELECT id, nome, cor FROM pessoas ORDER BY id")]
+
+
+def _somar_por_categoria(itens: list[dict]) -> list[dict]:
+    """Junta categorias de pessoas diferentes pelo nome (os ids são de cada pessoa)."""
+    acum: dict = {}
+    for i in itens:
+        chave = (i["nome"] or "").strip().lower()
+        if chave in acum:
+            acum[chave]["total"] += i["total"]
+        else:
+            acum[chave] = {"emoji": i["emoji"], "nome": i["nome"], "total": i["total"]}
+    saida = [{**v, "total": r2(v["total"])} for v in acum.values()]
+    saida.sort(key=lambda x: -x["total"])
+    return saida
+
+
+def resumo_geral_mes(con, ano: int, mes: int, ref: _dt.date | None = None) -> dict:
+    pessoas = _pessoas(con)
+    chaves = ("renda", "necessidades", "desejos", "poupanca", "parcelas", "gasto_total", "saldo")
+    tot = {k: 0.0 for k in chaves}
+    prev = {k: 0.0 for k in chaves}
+    base = 0.0
+    por_pessoa, categorias = [], []
+    limite = 80
+    for i, p in enumerate(pessoas):
+        r = resumo_mes(con, p["id"], ano, mes, ref)
+        if i == 0:
+            limite = r["termometro"]["limite_verde"]
+        t = r["totais"]
+        for k in chaves:
+            tot[k] += t[k]
+            prev[k] += t["previsto"][k]
+        base += r["base_renda"]
+        categorias += r["por_categoria"]
+        por_pessoa.append({
+            "id": p["id"], "nome": p["nome"], "cor": p["cor"],
+            "totais": {k: t[k] for k in chaves},
+            "pct": r["termometro"]["pct"], "nivel": r["termometro"]["nivel"]})
+    pct = round(tot["gasto_total"] / base * 100, 1) if base > 0 else 0.0
+    nivel = nivel_termometro(pct, limite, tem_base=base > 0)
+    if base <= 0 and tot["gasto_total"] > 0:
+        nivel = "neutro"
+    rotulo, mensagem = mensagem_termometro(nivel, pct, MESES[mes - 1])
+    return {
+        "ano": ano, "mes": mes, "nome_mes": MESES[mes - 1],
+        "totais": {**{k: r2(v) for k, v in tot.items()},
+                   "previsto": {k: r2(v) for k, v in prev.items()}},
+        "base_renda": r2(base),
+        "termometro": {"pct": pct, "nivel": nivel, "rotulo": rotulo, "mensagem": mensagem,
+                       "limite_verde": limite},
+        "por_pessoa": por_pessoa,
+        "por_categoria": _somar_por_categoria(categorias),
+    }
+
+
+def resumo_geral_ano(con, ano: int) -> dict:
+    pessoas = _pessoas(con)
+    campos = ("entradas", "saidas", "poupado", "parcelas", "saldo", "gasto_total")
+    meses = [{"mes": m, "nome": MESES_ABREV[m - 1], **{k: 0.0 for k in campos}} for m in range(1, 13)]
+    tot = {k: 0.0 for k in campos}
+    por_pessoa, categorias = [], []
+    limite = 80
+    for i, p in enumerate(pessoas):
+        r = resumo_ano(con, p["id"], ano)
+        if i == 0:
+            limite = r["termometro"]["limite_verde"]
+        for acum, m in zip(meses, r["meses"]):
+            for k in campos:
+                acum[k] += m[k]
+        for k, v in r["totais"].items():
+            tot[k] += v
+        categorias += r["por_categoria"]
+        por_pessoa.append({
+            "id": p["id"], "nome": p["nome"], "cor": p["cor"], "totais": r["totais"],
+            "meses": [{k: m[k] for k in campos} for m in r["meses"]]})
+    for m in meses:
+        for k in campos:
+            m[k] = r2(m[k])
+    pct = round(tot["gasto_total"] / tot["entradas"] * 100, 1) if tot["entradas"] > 0 else 0.0
+    nivel = nivel_termometro(pct, limite, tem_base=tot["entradas"] > 0)
+    rotulo, mensagem = mensagem_termometro(nivel, pct, anual=True)
+    return {
+        "ano": ano, "meses": meses, "totais": {k: r2(v) for k, v in tot.items()},
+        "termometro": {"pct": pct, "nivel": nivel, "rotulo": rotulo, "mensagem": mensagem,
+                       "limite_verde": limite},
+        "por_pessoa": por_pessoa,
+        "por_categoria": _somar_por_categoria(categorias)}
+
+
+def resumo_geral_patrimonio(con) -> dict:
+    totais = {s: 0.0 for s in SECOES_PATRIMONIO}
+    por_pessoa = []
+    for p in _pessoas(con):
+        r = resumo_patrimonio(con, p["id"])
+        for s in SECOES_PATRIMONIO:
+            totais[s] += r["totais"][s]
+        por_pessoa.append({"id": p["id"], "nome": p["nome"], "cor": p["cor"],
+                           "totais": r["totais"], "total_geral": r["total_geral"]})
+    return {"totais": {k: r2(v) for k, v in totais.items()},
+            "total_geral": r2(sum(totais.values())), "por_pessoa": por_pessoa}

@@ -472,6 +472,23 @@ def _r_patr(r: Req, pid):
     return calc.resumo_patrimonio(r.con, int(pid))
 
 
+@rota("GET", r"/api/geral/mes/(\d{4})/(\d{1,2})")
+def _r_geral_mes(r: Req, ano, mes):
+    if not 1 <= int(mes) <= 12:
+        raise ErroApi("Mês inválido.")
+    return calc.resumo_geral_mes(r.con, int(ano), int(mes))
+
+
+@rota("GET", r"/api/geral/ano/(\d{4})")
+def _r_geral_ano(r: Req, ano):
+    return calc.resumo_geral_ano(r.con, int(ano))
+
+
+@rota("GET", r"/api/geral/patrimonio")
+def _r_geral_patr(r: Req):
+    return calc.resumo_geral_patrimonio(r.con)
+
+
 @rota("POST", r"/api/p/(\d+)/lancamentos/marcar")
 def _r_marcar(r: Req, pid):
     _checar_pessoa(r.con, int(pid))
