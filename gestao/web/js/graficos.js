@@ -116,3 +116,36 @@ export function faixaEmpilhada(partes) {
     `<i style="width:${(p.valor / total) * 100}%;background:${p.cor}" title="${esc(p.rotulo)}: ${brl(p.valor)}"></i>`).join("")}</div>
     <div class="legenda">${partes.map((p) => `<span><i style="background:${p.cor}"></i>${esc(p.rotulo)} ${total > 1 ? pct((p.valor / total) * 100) : ""}</span>`).join("")}</div>`;
 }
+
+/**
+ * Linhas com várias séries (projeções). series: [{nome, cor, valores[], tracejado?}]
+ * banda: {inferior[], superior[], cor, nome} sombreia o intervalo entre duas séries.
+ */
+export function linhas(rotulos, series, { altura = 260, largura = 720, formatar = brl, banda = null } = {}) {
+  const W = largura, H = altura, ml = 54, mr = 12, mt = 12, mb = 28;
+  const todos = [...series.flatMap((s) => s.valores), ...(banda ? banda.superior : [])];
+  const maxY = nice(Math.max(...todos, 1));
+  const n = rotulos.length;
+  const px = (i) => ml + (n === 1 ? (W - ml - mr) / 2 : (i / (n - 1)) * (W - ml - mr));
+  const py = (v) => mt + (1 - Math.min(v, maxY) / maxY) * (H - mt - mb);
+  const caminho = (vals) => vals.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
+  const grade = [0, 0.25, 0.5, 0.75, 1].map((f) => {
+    const v = maxY * f, y = py(v);
+    return `<line class="grade-h" x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}"/><text x="${ml - 6}" y="${y + 4}" text-anchor="end">${compacto(v)}</text>`;
+  }).join("");
+  const cada = n > 16 ? Math.ceil(n / 10) : 1;
+  const rot = rotulos.map((r, i) => (i % cada === 0 || i === n - 1)
+    ? `<text x="${px(i)}" y="${H - 8}" text-anchor="middle">${esc(r)}</text>` : "").join("");
+  let sombra = "";
+  if (banda) {
+    const topo = banda.superior.map((v, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(" ");
+    const baixo = banda.inferior.map((v, i) => `L${px(n - 1 - i).toFixed(1)},${py(banda.inferior[n - 1 - i]).toFixed(1)}`).join(" ");
+    sombra = `<path d="${topo} ${baixo} Z" fill="${banda.cor}" opacity=".16"><title>${esc(banda.nome || "")}</title></path>`;
+  }
+  const tracos = series.map((s) => `<path d="${caminho(s.valores)}" fill="none" stroke="${s.cor}" stroke-width="2.4"
+      stroke-linejoin="round" ${s.tracejado ? 'stroke-dasharray="6 5"' : ""}/>
+    <circle cx="${px(n - 1)}" cy="${py(s.valores[n - 1])}" r="4" fill="${s.cor}"><title>${esc(s.nome)} em ${esc(rotulos[n - 1])}: ${formatar(s.valores[n - 1])}</title></circle>`).join("");
+  const legenda = `<div class="legenda">${banda ? `<span><i style="background:${banda.cor};opacity:.4"></i>${esc(banda.nome)}</span>` : ""}${series.map((s) =>
+    `<span><i style="background:${s.cor}"></i>${esc(s.nome)}</span>`).join("")}</div>`;
+  return `<div class="grafico"><svg viewBox="0 0 ${W} ${H}" role="img">${grade}${sombra}${tracos}${rot}</svg>${legenda}</div>`;
+}

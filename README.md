@@ -28,6 +28,8 @@ Quer só conhecer? `python3 -m gestao demo` cria uma pessoa de exemplo com dados
 | **Painel do mês** | Termômetro de gastos (verde até 80%, amarelo até 100%, vermelho acima), receitas, necessidades, desejos, poupança, parcelas e saldo; regra 50/30/20 com quanto ainda resta de cada fatia; limite e fatura de cada cartão; para onde o dinheiro foi, por categoria; gastos por dia; entradas fixas e lançamentos do mês com “pago/recebido”; parcelas do mês |
 | **Balanço anual** | Soma dos 12 meses, termômetro do ano, entradas × saídas, poupado, parcelas, total por cartão, receitas e despesas mês a mês, categorias e objetivos do ano com check |
 | **Metas** | Metas com valor total, progresso, aportes mês a mês (acumulando entre os anos) e ligação de cada aporte de poupança a uma meta |
+| **Investimentos** | Carteira por classe (renda fixa, ações, FIIs, ações e FIIs dos EUA, cripto, fundos) com percentual ideal, nota por ativo, **calculadora de aporte** (diz o que comprar, em lotes inteiros, sem vender nada), lista de venda, concentração, DY, preço-teto de Bazin e valor de Graham, caixa por corretora, operações com preço médio, aviso de isenção de IR e **projeções de 1, 3, 5, 10, 15, 20 e 30 anos** em três cenários, com meta de renda e simulação de Monte Carlo |
+| **Mercado** | Compras do mercado item por item: cada compra vira um lançamento na categoria Mercado (o valor é a soma dos itens). Produtos com categoria própria (mercearia, saúde, beleza, pet…), histórico e menor preço por loja, resumo do mês e do ano, orçamento e lista de compras |
 | **Patrimônio** | Dinheiro guardado, investimentos, veículos, imóveis e bens de valor, com totais, custo anual (seguro/IPVA, condomínio/IPTU) e composição |
 | **Entradas fixas** | Salário, aluguel, assinaturas… cadastrados uma vez, com “a partir de/até” para valores que mudam |
 | **Parcelas** | Compras parceladas cadastradas uma vez: as parcelas entram sozinhas em cada mês até a última |
@@ -41,6 +43,39 @@ Quer só conhecer? `python3 -m gestao demo` cria uma pessoa de exemplo com dados
 - Mudar uma entrada fixa vale para os meses que ainda não foram pagos nem alterados à mão. O que você editou num mês específico não é sobrescrito.
 - O termômetro é `gasto ÷ receitas recebidas`, e o gasto soma necessidades, desejos, poupança e parcelas do cartão. Sem receita recebida, usa a renda planejada.
 - Receitas lançadas no cartão não contam como uso do cartão.
+
+### Investimentos
+
+Cada pessoa tem a própria carteira. Os passos:
+
+1. Defina o percentual ideal de cada classe em **Premissas e dados** (a soma deve ser 100%). Em cada ativo, dê uma nota; ela decide quanto do aporte da classe vai para ele.
+2. Em **Rebalancear**, informe o valor que vai aportar: o programa distribui entre as classes mais abaixo do ideal e sugere quantidades inteiras de cada ativo. Ele só indica compras; ativos marcados para sair ou sem nota aparecem em “Candidatos a vender”.
+3. Registre cada compra em **Operações**: a quantidade e o preço médio são atualizados. Proventos recebidos alimentam o DY e o *yield on cost*.
+4. Em **Projeções**, veja quanto a carteira pode valer em 1, 3, 5, 10 anos ou mais, com aportes mensais que crescem a cada ano, em valores nominais e descontada a inflação. O cenário base usa o retorno esperado de cada classe; os cenários pessimista e otimista variam para baixo e para cima. A simulação de Monte Carlo mostra a faixa provável (P10, P50, P90).
+
+As premissas (retorno, volatilidade, inflação, taxa de retirada) são **estimativas editáveis, não promessas**. Se uma classe domina a carteira (por exemplo, cripto com 60%), a projeção de longo prazo é quase só a premissa dela: o programa avisa. Os limites de isenção de imposto são indicativos; confirme com um contador.
+
+Para trazer uma carteira existente da planilha de rebalanceamento 3.0 (.xlsx):
+
+```bash
+python3 -m gestao importar-invest "Planilha de rebalanceamento.xlsx" --pessoa "Maria"
+```
+
+ou em **Investimentos → Premissas e dados → Importar planilha**. O importador lê os valores salvos no arquivo e confere o total de cada classe com o da planilha. Cotações com `#N/A` (as funções do Google Finanças não rodam fora do Google Planilhas) entram como “sem cotação”: cole os preços em **Atualizar cotações**.
+
+### Mercado
+
+Em **Mercado → Nova compra**, digite a loja e os itens; o programa reconhece o produto mesmo com abreviações e erros de digitação, lembra o nome que veio na nota e sugere o menor preço já pago. A compra vira um lançamento na categoria **Mercado** do painel, e o valor dele passa a ser a soma dos itens. Isso vale para qualquer categoria marcada como “Permite itens” em **Categorias**.
+
+Dentro da compra, cada produto tem a própria categoria (mercearia, higiene, saúde, beleza, pet…). No resumo do mês, o que não é comida aparece separado em “fora do mercado”, ligado às categorias gerais correspondentes.
+
+Para trazer o histórico do projeto [controle-mercado](https://github.com/bonatto24/controle-mercado):
+
+```bash
+python3 -m gestao importar-mercado dados_iniciais.json --pessoa "Maria"
+```
+
+Também aceita o `mercado.db` desse projeto, e pode ser feito em **Mercado → Categorias e dados**. Os itens entram **sem lançamento**, para não mexer nos totais já lançados no painel; use “Ligar ao painel” em cada compra quando quiser. Importar duas vezes não duplica nada.
 
 ## Seus dados
 
@@ -69,8 +104,11 @@ O servidor só aceita conexões do próprio computador (`127.0.0.1`), confere o 
 python3 -m unittest discover -s tests -t . -v
 ```
 
+Os testes usam só dados inventados e cobrem as regras de cálculo, a API, os importadores, o backup, a migração de bancos antigos, a robustez contra entradas inválidas e a interface no navegador. Os de navegador usam [Playwright](https://playwright.dev/python/) (`pip install playwright && playwright install chromium`) e são pulados se ele não estiver instalado.
+
 - `gestao/db.py`: esquema SQLite · `gestao/calc.py`: regras (meses, parcelas, termômetro, metas) · `gestao/api.py`: API JSON · `gestao/server.py`: servidor local
-- `gestao/importar_xlsx.py`: importador · `gestao/web/`: interface (HTML, CSS e JavaScript puro, sem dependências nem CDN)
+- `gestao/invest.py`, `gestao/api_invest.py`: carteira, rebalanceamento e projeções · `gestao/mercado.py`, `gestao/api_mercado.py`, `gestao/mercado_nomes.py`: itens de mercado e reconhecimento de produtos
+- `gestao/importar_xlsx.py`, `importar_invest.py`, `importar_mercado.py`: importadores · `gestao/web/`: interface (HTML, CSS e JavaScript puro, sem dependências nem CDN)
 
 ## Licença
 

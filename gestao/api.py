@@ -7,7 +7,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from . import backup, calc, seed
+from . import backup, calc, invest, mercado, seed
 
 
 class ErroApi(Exception):
@@ -43,12 +43,56 @@ def _float(v):
         raise ErroApi(f"Valor inválido: {v!r}")
 
 
+def _qtd(v):
+    """Quantidade com até 8 casas (cripto). Aceita vírgula decimal."""
+    if v in (None, ""):
+        return 0.0
+    if isinstance(v, str):
+        v = v.strip().replace(" ", "")
+        if "," in v:
+            v = v.replace(".", "").replace(",", ".")
+    try:
+        n = round(float(v), 8)
+    except (TypeError, ValueError):
+        raise ErroApi(f"Quantidade inválida: {v!r}")
+    if n < 0:
+        raise ErroApi("Quantidade não pode ser negativa.")
+    return n
+
+
+def _preco(v):
+    """Preço unitário com até 6 casas, nunca negativo."""
+    n = _qtd(v)
+    return round(n, 6)
+
+
+def _pos(v):
+    n = _float(v)
+    if n < 0:
+        raise ErroApi("O valor não pode ser negativo.")
+    return n
+
+
+def _ticker(v):
+    t = re.sub(r"\s+", " ", _texto(v))
+    if not t:
+        raise ErroApi("Informe o código do ativo.")
+    if " " not in t:              # códigos (PETR4, BTC) em maiúsculas; nomes como "Tesouro Selic" ficam como digitados
+        t = t.upper()
+    return t[:40]
+
+
 def _bool(v):
     return 1 if v in (True, 1, "1", "true", "True", "sim", "Sim") else 0
 
 
 def _fk(v):
-    return None if v in (None, "", 0, "0") else int(v)
+    if v in (None, "", 0, "0"):
+        return None
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        raise ErroApi("Referência inválida: informe o número do registro.")
 
 
 def _enum(*opcoes):
@@ -105,7 +149,8 @@ class Recurso:
 RECURSOS: dict[str, Recurso] = {
     "categorias": Recurso(
         "categorias",
-        {"emoji": _texto, "nome": _texto, "descricao": _texto, "ordem": _int, "ativa": _bool},
+        {"emoji": _texto, "nome": _texto, "descricao": _texto, "ordem": _int, "ativa": _bool,
+         "itens": _bool},
         ("nome",)),
     "cartoes": Recurso(
         "cartoes",
@@ -135,6 +180,30 @@ RECURSOS: dict[str, Recurso] = {
         "patrimonio",
         {"secao": _enum(*calc.SECOES_PATRIMONIO), "nome": _texto, "valor": _float,
          "atualizado_em": _texto, "dados": _json, "ordem": _int}, ("secao",)),
+    "invest_classes": Recurso(
+        "invest_classes",
+        {"chave": _texto, "nome": _texto, "pct_ideal": _pos, "retorno": _float, "volatilidade": _pos,
+         "modo": _enum("nota", "percentual"), "por_valor": _bool, "fracionavel": _bool,
+         "cor": _cor, "ordem": _int}, ("nome",), ordem="ordem, id"),
+    "invest_ativos": Recurso(
+        "invest_ativos",
+        {"classe_id": _fk, "ticker": _ticker, "nome": _texto, "setor": _texto, "nota": _pos,
+         "pct_alvo": _pos, "quantidade": _qtd, "preco_medio": _preco, "preco_atual": _preco,
+         "moeda": _enum("BRL", "USD"), "preco_em": _texto, "status": _enum(*invest.STATUS),
+         "dividendo_12m": _preco, "lpa": _preco, "vpa": _preco, "obs": _texto, "ordem": _int},
+        ("classe_id", "ticker"), ordem="ordem, id", fks={"classe_id": "invest_classes"}),
+    "invest_caixa": Recurso(
+        "invest_caixa", {"instituicao": _texto, "valor": _float, "obs": _texto, "ordem": _int},
+        ("instituicao",), ordem="ordem, id"),
+    "invest_movs": Recurso(
+        "invest_movs", {"origem": _texto, "destino": _texto, "valor": _pos, "obs": _texto,
+                        "feito": _bool, "ordem": _int}, ("destino",), ordem="ordem, id"),
+    "invest_notas": Recurso(
+        "invest_notas", {"texto": _texto, "feito": _bool, "ordem": _int}, ("texto",),
+        ordem="feito, ordem, id"),
+    "mercado_categorias": Recurso(
+        "mercado_categorias", {"nome": _texto, "emoji": _texto, "categoria_id": _fk, "ordem": _int},
+        ("nome",), ordem="ordem, nome", fks={"categoria_id": "categorias"}),
     "lancamentos": Recurso(
         "lancamentos",
         {"ano": _int, "mes": _int, "dia": _int, "descricao": _texto,
@@ -182,6 +251,10 @@ def _serializar(rec_nome: str, row: sqlite3.Row) -> dict:
 # --------------------------------------------------------------- CRUD genérico
 def listar(con, nome: str, pid: int, query: dict) -> list[dict]:
     rec = RECURSOS[nome]
+    if nome.startswith("invest_"):
+        invest.garantir_invest(con, pid)
+    if nome.startswith("mercado_"):
+        mercado.garantir_mercado(con, pid)
     if nome == "parcelamentos":
         return calc.listar_parcelamentos(con, pid)
     sql = f"SELECT * FROM {rec.tabela} WHERE pessoa_id=?"
@@ -196,12 +269,17 @@ def listar(con, nome: str, pid: int, query: dict) -> list[dict]:
 
 def criar(con, nome: str, pid: int, body: dict) -> dict:
     rec = RECURSOS[nome]
+    if nome.startswith("invest_"):
+        invest.garantir_invest(con, pid)
+    if nome.startswith("mercado_"):
+        mercado.garantir_mercado(con, pid)
     dados = _coagir(rec, body, parcial=False)
     for o in rec.obrigatorios:
         if o not in dados or dados[o] in ("", None):
             raise ErroApi(f"Campo obrigatório: {o}")
     _checar_fks(con, rec, dados, pid)
     _ajustes_antes(nome, dados, None)
+    _validar_extra(con, nome, pid, dados, None)
 
     if nome == "lancamentos":
         if not (1 <= dados.get("mes", 0) <= 12) or dados.get("ano", 0) < 1900:
@@ -231,6 +309,7 @@ def atualizar(con, nome: str, pid: int, rid: int, body: dict) -> dict:
             raise ErroApi(f"Campo obrigatório: {o}")
     _checar_fks(con, rec, dados, pid)
     _ajustes_antes(nome, dados, atual)
+    _validar_extra(con, nome, pid, dados, atual)
 
     if nome == "lancamentos":
         # mudar de mês/ano move o lançamento
@@ -250,7 +329,33 @@ def atualizar(con, nome: str, pid: int, rid: int, body: dict) -> dict:
         con.commit()
     if nome == "fixas":
         calc.aplicar_fixa_nos_meses(con, rid)
+    if nome == "mercado_categorias" and "nome" in dados and dados["nome"] != atual["nome"]:
+        con.execute("UPDATE mercado_produtos SET categoria=? WHERE pessoa_id=? AND categoria=?",
+                    (dados["nome"], pid, atual["nome"]))
+        con.commit()
     return _serializar(nome, _linha(con, rec, pid, rid))
+
+
+def _validar_extra(con, nome: str, pid: int, dados: dict, atual) -> None:
+    """Regras que dependem de outras linhas do banco (duplicidade, vínculos)."""
+    ident = atual["id"] if atual else None
+    if nome == "invest_ativos" and "ticker" in dados:
+        igual = con.execute(
+            "SELECT id FROM invest_ativos WHERE pessoa_id=? AND UPPER(ticker)=UPPER(?) AND id IS NOT ?",
+            (pid, dados["ticker"], ident)).fetchone()
+        if igual:
+            raise ErroApi(f"Já existe um ativo com o código {dados['ticker']}.")
+    if nome == "invest_classes" and dados.get("pct_ideal", 0) > 100:
+        raise ErroApi("O percentual ideal não pode passar de 100%.")
+    if nome == "mercado_categorias" and "nome" in dados:
+        igual = con.execute(
+            "SELECT id FROM mercado_categorias WHERE pessoa_id=? AND UPPER(nome)=UPPER(?) AND id IS NOT ?",
+            (pid, dados["nome"], ident)).fetchone()
+        if igual:
+            raise ErroApi(f"Já existe a categoria {dados['nome']}.")
+    if nome == "lancamentos" and atual and "valor" in dados and dados["valor"] != atual["valor"]:
+        if con.execute("SELECT 1 FROM mercado_itens WHERE lancamento_id=?", (atual["id"],)).fetchone():
+            raise ErroApi("Este lançamento tem itens de mercado: altere os itens para mudar o valor.")
 
 
 def _ajustes_antes(nome: str, dados: dict, atual) -> None:
@@ -279,6 +384,12 @@ def _ajustes_antes(nome: str, dados: dict, atual) -> None:
 def excluir(con, nome: str, pid: int, rid: int) -> dict:
     rec = RECURSOS[nome]
     _linha(con, rec, pid, rid)
+    if nome == "mercado_categorias":
+        usada = con.execute(
+            "SELECT COUNT(*) FROM mercado_produtos p JOIN mercado_categorias c "
+            "ON c.pessoa_id=p.pessoa_id AND c.nome=p.categoria WHERE c.id=?", (rid,)).fetchone()[0]
+        if usada:
+            raise ErroApi(f"Há {usada} produto(s) nesta categoria. Mova-os para outra antes de excluir.")
     if nome == "fixas":
         # entradas fixas futuras ainda não pagas/editadas somem; o histórico permanece
         con.execute("DELETE FROM lancamentos WHERE fixa_id=? AND pago=0 AND editado=0",
@@ -563,7 +674,13 @@ def _r_importar(r: Req):
         raise ErroApi(str(e))
 
 
+# módulos de rotas específicas (importados no fim para reaproveitar `rota`, `Req` e `ErroApi`)
+from . import api_invest, api_mercado  # noqa: E402,F401
+
+
 def despachar(req: Req):
+    if req.metodo in ("POST", "PUT") and req.body is not None and not isinstance(req.body, dict):
+        raise ErroApi("Corpo inválido: envie um objeto JSON.")
     achou_caminho = False
     for metodo, padrao, fn in ROTAS:
         m = padrao.match(req.caminho)

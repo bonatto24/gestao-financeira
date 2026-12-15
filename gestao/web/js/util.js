@@ -25,6 +25,18 @@ export function lerValor(texto) {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 }
 
+/** Como lerValor, mas sem arredondar (quantidades de cripto têm até 8 casas). */
+export function lerNumero(texto) {
+  if (typeof texto === "number") return texto;
+  let s = String(texto ?? "").replace(/[^\d,.\-]/g, "");
+  if (!s) return 0;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : 0;
+}
+export const fmtQtd = (n) => (Number(n) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 8 });
+export const dataBR = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+
 export const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho",
   "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
@@ -87,6 +99,8 @@ function campoHtml(c, valor) {
     ctl = `<textarea id="${id}" name="${c.nome}" rows="3">${esc(v)}</textarea>`;
   } else if (c.tipo === "dinheiro") {
     ctl = `<input id="${id}" name="${c.nome}" type="text" inputmode="decimal" value="${v === "" ? "" : num2(v)}" placeholder="0,00">`;
+  } else if (c.tipo === "numero") {
+    ctl = `<input id="${id}" name="${c.nome}" type="text" inputmode="decimal" value="${v === "" || v === null ? "" : String(v).replace(".", ",")}" placeholder="${esc(c.placeholder || "0")}">`;
   } else if (c.tipo === "cor") {
     ctl = `<input id="${id}" name="${c.nome}" type="color" value="${esc(v || "#2b3fd0")}" style="height:40px;padding:3px">`;
   } else if (c.tipo === "mes") {
@@ -105,6 +119,7 @@ function campoHtml(c, valor) {
  */
 export function formulario({ titulo, descricao = "", campos, salvar = "Salvar", valores = {}, onSalvar, excluir }) {
   const dlg = $("#dialogo");
+  dlg.classList.remove("larga");
   const grupos = [];
   for (const c of campos) {
     const ultimo = grupos[grupos.length - 1];
@@ -137,6 +152,7 @@ export function formulario({ titulo, descricao = "", campos, salvar = "Salvar", 
       const el = form.elements[c.nome];
       let v = el.value;
       if (c.tipo === "dinheiro") v = lerValor(v);
+      else if (c.tipo === "numero") v = lerNumero(v);
       else if (c.tipo === "inteiro") v = v === "" ? 0 : parseInt(v, 10);
       dados[c.nome] = v;
     }
@@ -157,6 +173,7 @@ export function formulario({ titulo, descricao = "", campos, salvar = "Salvar", 
 export function confirmar(titulo, texto, rotulo = "Excluir") {
   return new Promise((resolve) => {
     const dlg = $("#dialogo");
+    dlg.classList.remove("larga");
     dlg.innerHTML = `<form class="dlg" method="dialog">
       <div><h2>${esc(titulo)}</h2><p class="mudo" style="margin-top:6px">${esc(texto)}</p></div>
       <div class="acoes-dlg"><button type="button" class="btn" id="c-nao">Cancelar</button>
@@ -187,5 +204,7 @@ export const ICONE = {
   lixo: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   baixar: '<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>',
   editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+  invest: '<path d="M3 17l5-5 4 3 8-9"/><path d="M15 6h5v5"/><path d="M3 21h18"/>',
+  mercado: '<path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.2a1 1 0 0 0 1-.8L19 8H6"/><circle cx="9.5" cy="20" r="1.3"/><circle cx="16.5" cy="20" r="1.3"/>',
 };
 export const icone = (nome) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONE[nome] || ""}</svg>`;

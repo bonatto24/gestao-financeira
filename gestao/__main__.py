@@ -23,6 +23,15 @@ def main(argv=None) -> int:
     i.add_argument("--pessoa", required=True, help="nome da pessoa dona da planilha")
     i.add_argument("--ano", type=int, required=True, help="ano principal da planilha")
 
+    iv = sub.add_parser("importar-invest", help="importa a planilha de rebalanceamento (investimentos)")
+    iv.add_argument("arquivo")
+    iv.add_argument("--pessoa", required=True, help="nome de uma pessoa já cadastrada")
+    iv.add_argument("--substituir", action="store_true", help="apaga a carteira atual da pessoa antes")
+
+    im = sub.add_parser("importar-mercado", help="importa dados_iniciais.json ou mercado.db do controle-mercado")
+    im.add_argument("arquivo")
+    im.add_argument("--pessoa", required=True, help="nome de uma pessoa já cadastrada")
+
     d = sub.add_parser("demo", help="cria uma pessoa de exemplo com dados fictícios")
     d.add_argument("--ano", type=int)
 
@@ -42,6 +51,38 @@ def main(argv=None) -> int:
             print("Erro:", e)
             return 1
         print(importar_xlsx.formatar_relatorio(rel))
+        return 0
+
+    if args.cmd in ("importar-invest", "importar-mercado"):
+        con = db.conectar(pasta / "gestao.db")
+        pessoa = con.execute("SELECT id FROM pessoas WHERE LOWER(nome)=LOWER(?)", (args.pessoa,)).fetchone()
+        if not pessoa:
+            print(f"Erro: não há pessoa chamada {args.pessoa!r}. Cadastre-a no app primeiro.")
+            return 1
+        raw = Path(args.arquivo).expanduser().read_bytes()
+        if args.cmd == "importar-invest":
+            try:
+                from . import importar_invest as m
+                rel = m.importar_bytes(con, pessoa["id"], raw, substituir=args.substituir)
+            except ImportError:
+                print("Instale o openpyxl primeiro:  pip install openpyxl")
+                return 1
+            except m.ErroImportacao as e:
+                print("Erro:", e)
+                return 1
+            print("Carteira importada:", rel["contagens"])
+            for c in rel["conferencia"]:
+                print(f"  {'OK ' if c['confere'] else '!! '}{c['classe']}: planilha {c['planilha']:.2f} / app {c['app']:.2f}")
+        else:
+            from . import importar_mercado as m
+            try:
+                rel = m.importar_bytes(con, pessoa["id"], raw)
+            except m.ErroImportacao as e:
+                print("Erro:", e)
+                return 1
+            print({k: v for k, v in rel.items() if k != "aviso"})
+        for a in rel.get("avisos", []) + ([rel["aviso"]] if rel.get("aviso") else []):
+            print("  Aviso:", a)
         return 0
 
     if args.cmd == "demo":

@@ -46,9 +46,12 @@ const SECOES = {
 
 let d, raiz;
 
+let carteira = 0;
+
 export async function render(el) {
   raiz = el;
   d = await apiP("GET", "patrimonio-resumo");
+  try { carteira = (await apiP("GET", "invest/resumo")).totais.patrimonio || 0; } catch { carteira = 0; }
   pintar();
 }
 
@@ -78,6 +81,8 @@ function pintar() {
   raiz.innerHTML = `
     <header class="cabeca"><div><h1>Patrimônio</h1><p class="sub">${esc(S.pessoas.find((p) => p.id === S.pid)?.nome || "")} · tudo o que você tem, num lugar só</p></div></header>
     <section class="painel" id="resumo-patr"></section>
+    ${carteira > 0 ? `<div class="faixa info" style="margin-bottom:14px">Sua carteira detalhada na aba <a href="#/invest">Investimentos</a> soma <strong>${brl(carteira)}</strong>.
+      Ela não é somada aqui: se quiser que o patrimônio use esse valor, atualize a linha correspondente em “Investimentos” abaixo.</div>` : ""}
     ${Object.keys(SECOES).map(tabelaSecao).join("")}`;
   pintarResumo();
   raiz.onchange = onChange;

@@ -8,6 +8,8 @@ const PAGINAS = {
   anual: { rotulo: "Balanço anual", icone: "anual", mod: () => import("./paginas/anual.js") },
   metas: { rotulo: "Metas", icone: "metas", mod: () => import("./paginas/metas.js") },
   patrimonio: { rotulo: "Patrimônio", icone: "patrimonio", mod: () => import("./paginas/patrimonio.js") },
+  invest: { rotulo: "Investimentos", icone: "invest", mod: () => import("./paginas/invest.js") },
+  mercado: { rotulo: "Mercado", icone: "mercado", mod: () => import("./paginas/mercado.js") },
   fixas: { rotulo: "Entradas fixas", icone: "fixas", mod: () => import("./paginas/fixas.js"), grupo: 2 },
   parcelas: { rotulo: "Parcelas", icone: "parcelas", mod: () => import("./paginas/parcelas.js"), grupo: 2 },
   cartoes: { rotulo: "Cartões", icone: "cartoes", mod: () => import("./paginas/cartoes.js"), grupo: 2 },
@@ -23,13 +25,13 @@ function lerHash() {
   const pagina = PAGINAS[nome] ? nome : "painel";
   const hoje = S.hoje;
   const ano = Number(a) || periodo.ano || hoje.getFullYear();
-  const mes = Number(b) || (pagina === "painel" || pagina === "geral" ? periodo.mes || hoje.getMonth() + 1 : 1);
-  return { pagina, ano, mes: Math.min(Math.max(mes, 1), 12) };
+  const mes = Number(b) || (["painel", "geral", "mercado"].includes(pagina) ? periodo.mes || hoje.getMonth() + 1 : 1);
+  return { pagina, ano, mes: Math.min(Math.max(mes, 1), 12), aba: a || "" };
 }
 
 export function menu(atual) {
   const ano = periodo.ano || S.hoje.getFullYear(), mes = periodo.mes || S.hoje.getMonth() + 1;
-  const href = (k) => (k === "painel" || k === "geral") ? `#/${k}/${ano}/${mes}` : (k === "anual" || k === "metas") ? `#/${k}/${ano}` : `#/${k}`;
+  const href = (k) => (k === "painel" || k === "geral" || k === "mercado") ? `#/${k}/${ano}/${mes}` : (k === "anual" || k === "metas") ? `#/${k}/${ano}` : `#/${k}`;
   let ultimoGrupo = 0;
   const itens = Object.entries(PAGINAS).map(([k, p]) => {
     const sep = (p.grupo || 0) !== ultimoGrupo ? '<div class="sep"></div>' : "";
@@ -96,8 +98,8 @@ function boasVindas() {
 }
 
 export async function rotear() {
-  const { pagina, ano, mes } = lerHash();
-  if (["painel", "geral", "anual", "metas"].includes(pagina)) { periodo.ano = ano; if (pagina === "painel" || pagina === "geral") periodo.mes = mes; }
+  const { pagina, ano, mes, aba } = lerHash();
+  if (["painel", "geral", "anual", "metas", "mercado"].includes(pagina)) { periodo.ano = ano; if (["painel", "geral", "mercado"].includes(pagina)) periodo.mes = mes; }
   const el = $("#conteudo");
   await tentar(() => carregarBase());
   if (!S.pid) {
@@ -110,7 +112,7 @@ export async function rotear() {
   try {
     const mod = await PAGINAS[pagina].mod();
     el.innerHTML = '<p class="mudo">Carregando…</p>';
-    await mod.render(el, { ano, mes });
+    await mod.render(el, { ano, mes, aba });
     window.scrollTo({ top: 0 });
   } catch (e) {
     console.error(e);

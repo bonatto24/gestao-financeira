@@ -52,5 +52,7 @@ def criar_pessoa(con: sqlite3.Connection, nome: str, cor: str | None = None) -> 
         "INSERT INTO categorias (pessoa_id, emoji, nome, descricao, ordem) VALUES (?,?,?,?,?)",
         [(pid, e, n, d, i) for i, (e, n, d) in enumerate(CATEGORIAS_PADRAO)],
     )
+    # "Mercado" aceita itens (produtos com categoria própria: saúde, beleza, limpeza...)
+    con.execute("UPDATE categorias SET itens = 1 WHERE pessoa_id = ? AND nome = 'Mercado'", (pid,))
     con.commit()
     return pid

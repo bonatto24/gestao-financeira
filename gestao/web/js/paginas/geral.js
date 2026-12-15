@@ -12,8 +12,9 @@ const SECOES = [["guardado", "Dinheiro guardado", "#0b8f8f"], ["investimento", "
 const ponto = (p) => `<span class="avatar" style="background:${esc(p.cor)};width:20px;height:20px;font-size:.7rem;display:inline-grid;vertical-align:middle;margin-right:8px">${esc(p.nome.trim()[0]?.toUpperCase() || "?")}</span>`;
 
 export async function render(el, { ano, mes }) {
-  const [m, a, pt] = await Promise.all([
-    api("GET", `/api/geral/mes/${ano}/${mes}`), api("GET", `/api/geral/ano/${ano}`), api("GET", "/api/geral/patrimonio")]);
+  const [m, a, pt, inv] = await Promise.all([
+    api("GET", `/api/geral/mes/${ano}/${mes}`), api("GET", `/api/geral/ano/${ano}`), api("GET", "/api/geral/patrimonio"),
+    api("GET", "/api/geral/invest")]);
   const nomes = m.por_pessoa.map((p) => p.nome);
   const ehHoje = S.hoje.getFullYear() === ano && S.hoje.getMonth() + 1 === mes;
   const [aa, am] = deslocar(ano, mes, -1), [pa, pm] = deslocar(ano, mes, 1);
@@ -75,7 +76,14 @@ export async function render(el, { ano, mes }) {
       <div class="painel">${faixaEmpilhada(SECOES.map(([k, r, c]) => ({ rotulo: r, valor: pt.totais[k], cor: c })))}</div>
       <div class="tabela-wrap" style="margin-top:14px"><table style="min-width:820px"><thead><tr><th>Pessoa</th>${SECOES.map(([, r]) => `<th class="num">${r}</th>`).join("")}<th class="num">Total</th></tr></thead><tbody>
         ${pt.por_pessoa.map((x) => `<tr><td style="padding:10px 8px;white-space:nowrap">${ponto(x)}${esc(x.nome)}</td>${SECOES.map(([k]) => `<td class="num">${brl(x.totais[k])}</td>`).join("")}<td class="num"><strong>${brl(x.total_geral)}</strong></td></tr>`).join("")}
-        <tr class="total"><td>Todas as pessoas</td>${SECOES.map(([k]) => `<td class="num">${brl(pt.totais[k])}</td>`).join("")}<td class="num">${brl(pt.total_geral)}</td></tr></tbody></table></div></section>`;
+        <tr class="total"><td>Todas as pessoas</td>${SECOES.map(([k]) => `<td class="num">${brl(pt.totais[k])}</td>`).join("")}<td class="num">${brl(pt.total_geral)}</td></tr></tbody></table></div></section>
+    ${inv.total > 0 ? `<section class="secao"><header><div><h2>Carteira de investimentos</h2>
+      <p class="sub">Total ${brl(inv.total)} · vem da aba Investimentos de cada pessoa (ativos, cotações e quantidades). Não entra na soma do patrimônio acima, que usa os valores lançados à mão.</p></div></header>
+      <div class="painel">${faixaEmpilhada(inv.classes.filter((c) => c.valor > 0).map((c) => ({ rotulo: c.nome, valor: c.valor, cor: c.cor })))}</div>
+      <div class="tabela-wrap" style="margin-top:14px"><table style="min-width:560px"><thead><tr><th>Pessoa</th><th class="num">Carteira</th><th class="num">Resultado sobre o custo</th></tr></thead><tbody>
+        ${inv.por_pessoa.map((x) => `<tr><td style="padding:10px 8px;white-space:nowrap">${ponto(x)}${esc(x.nome)}</td><td class="num">${brl(x.patrimonio)}</td>
+          <td class="num ${x.resultado < 0 ? "neg" : ""}">${x.resultado == null ? "—" : brl(x.resultado)}</td></tr>`).join("")}
+        <tr class="total"><td>Todas as pessoas</td><td class="num">${brl(inv.total)}</td><td></td></tr></tbody></table></div></section>` : ""}`;
 
   el.onclick = (e) => {
     const ir = e.target.closest("[data-ir]");

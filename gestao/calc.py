@@ -239,7 +239,8 @@ def mensagem_termometro(nivel: str, pct: float, nome_mes: str | None = None,
 # ------------------------------------------------------------- núcleo mensal
 def _carregar_lancamentos(con, pid, ano, mes) -> list[dict]:
     rows = con.execute(
-        """SELECT l.*, c.nome AS categoria_nome, c.emoji AS categoria_emoji,
+        """SELECT l.*, c.nome AS categoria_nome, c.emoji AS categoria_emoji, c.itens AS categoria_itens,
+                  (SELECT COUNT(*) FROM mercado_itens mi WHERE mi.lancamento_id = l.id) AS n_itens,
                   f.ordem AS fixa_ordem, ct.nome AS cartao_nome
            FROM lancamentos l
            LEFT JOIN categorias c ON c.id = l.categoria_id

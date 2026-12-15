@@ -4,6 +4,7 @@ import { S, apiP, pagamentoParaCampos, valorPagamento } from "../estado.js";
 import { anel, area, barrasH, termometro } from "../graficos.js";
 import { inputDia, inputTexto, inputValor, selectCategoria, selectPagamento, selectTipo } from "../campos.js";
 import { formCopiarMes, formParcelamento, formRendaPlanejada, mesAtualTexto } from "../forms.js";
+import { abrirCompra, abrirItens } from "../mercado_forms.js";
 
 let d = null;            // dados do mês
 let ctx = null;          // {ano, mes}
@@ -128,9 +129,9 @@ function linhaHtml(l) {
     <td style="width:140px">${selectTipo(l.tipo)}</td>
     <td style="min-width:150px">${selectCategoria(l.categoria_id)}</td>
     <td style="min-width:185px">${selectPagamento(valorPagamento(l))}</td>
-    <td style="width:120px">${inputValor(l.valor)}</td>
+    <td style="width:120px">${l.n_itens ? `<input type="text" class="num" value="${num2(l.valor)}" readonly title="Soma dos ${l.n_itens} itens. Para mudar, edite os itens." aria-label="Valor (soma dos itens)">` : inputValor(l.valor)}</td>
     <td style="min-width:140px">${inputTexto(l.observacao, "observacao", "Observações")}</td>
-    <td class="acoes"><button class="btn pequeno icone" data-acao="excluir" aria-label="Excluir lançamento">${icone("lixo")}</button></td></tr>`;
+    <td class="acoes">${l.categoria_itens || l.n_itens ? `<button class="btn pequeno" data-acao="itens" title="Produtos desta compra">${l.n_itens ? `${l.n_itens} itens` : "Itens"}</button> ` : ""}<button class="btn pequeno icone" data-acao="excluir" aria-label="Excluir lançamento">${icone("lixo")}</button></td></tr>`;
 }
 
 const cabecalho = `<thead><tr><th></th><th>Dia</th><th>Descrição</th><th>Tipo</th><th>Categoria</th><th>Pagamento</th><th class="num">Valor</th><th>Observações</th><th></th></tr></thead>`;
@@ -272,6 +273,12 @@ async function onClick(e) {
     if (!(await confirmar("Excluir lançamento?", `“${l.descricao || "Sem descrição"}” de ${brl(l.valor)} será removido.${eFixa(l) ? " Ele volta no mês seguinte se for uma entrada fixa; para parar de vez, edite o cadastro das fixas." : ""}`))) return;
     await tentar(() => apiP("DELETE", `lancamentos/${id}`));
     return recarregarTabelas();
+  }
+  if (acao === "itens") {
+    const id = Number(b.closest("tr").dataset.id);
+    const l = porId(id);
+    if (l.n_itens) return abrirItens(id, recarregarTabelas);
+    return abrirCompra({ lancamento: { id, ano: l.ano, mes: l.mes, dia: l.dia, descricao: l.descricao }, loja: "", aoSalvar: recarregarTabelas });
   }
   if (acao === "marcar-fixas") {
     const ids = d.lancamentos.filter(eFixa).map((l) => l.id);

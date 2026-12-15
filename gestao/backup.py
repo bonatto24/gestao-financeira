@@ -6,13 +6,17 @@ import sqlite3
 
 # ordem respeita as chaves estrangeiras
 TABELAS = ["pessoas", "config", "categorias", "cartoes", "fixas", "meses", "metas",
-           "lancamentos", "parcelamentos", "objetivos_ano", "patrimonio"]
+           "lancamentos", "parcelamentos", "objetivos_ano", "patrimonio",
+           "invest_config", "invest_classes", "invest_ativos", "invest_ops", "invest_caixa",
+           "invest_movs", "invest_notas", "invest_snapshots",
+           "mercado_config", "mercado_categorias", "mercado_produtos", "mercado_apelidos",
+           "mercado_itens", "mercado_lista"]
 FORMATO = "gestao-financeira-backup"
 
 
 def exportar(con: sqlite3.Connection) -> dict:
     return {
-        "formato": FORMATO, "versao": 1,
+        "formato": FORMATO, "versao": 2,
         "gerado_em": _dt.datetime.now().isoformat(timespec="seconds"),
         "tabelas": {t: [dict(r) for r in con.execute(f"SELECT * FROM {t}")] for t in TABELAS},
     }
