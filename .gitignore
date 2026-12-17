@@ -24,3 +24,16 @@ dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Java / Maven
+target/
+*.class
+*.mv.db
+*.trace.db
+data/
+uploads/
+.env
+.env.*
+!.env.example
+# nunca versionar dados reais de usuários
+backup-para-importar*.json
