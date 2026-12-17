@@ -6,7 +6,7 @@ Organizado por **quando** fazer. Cada item diz por que importa. O que já foi fe
 
 | # | O quê | Por quê |
 | --- | --- | --- |
-| A1 | **Abrir o app no navegador e passar o roteiro manual** ([PLANO-DE-TESTES](PLANO-DE-TESTES.md), seção 2) | O JavaScript foi só checado em sintaxe; as telas novas (Mercado da casa, DARF, proventos, CDI, posições, patrimônio) nunca foram vistas rodando |
+| A1 | **Passar o roteiro manual no navegador, no celular também** ([PLANO-DE-TESTES](PLANO-DE-TESTES.md), seção 2) | As telas já foram percorridas por um Chrome automatizado (`scripts/ui/smoke.py`) com seus dados e sem erros, mas ninguém avaliou o visual, o toque no celular nem outros navegadores |
 | A2 | **Assinatura de teste ponta a ponta no Mercado Pago** ([PLANOS-E-COBRANCA](PLANOS-E-COBRANCA.md)) | A integração só foi testada com respostas simuladas |
 | A3 | **Confirmar brapi.dev e Banco Central** ao vivo (Investimentos → Atualizar cotações e CDI/Ibovespa) | Idem: formatos de resposta escritos a partir da documentação, sem acesso ao serviço |
 | A4 | **Revisão jurídica** de Termos e Privacidade; preencher `EMPRESA_*`; definir canal do titular de dados (LGPD) | São modelos. Cobrar de terceiros sem isso é risco real |
@@ -58,6 +58,13 @@ Organizado por **quando** fazer. Cada item diz por que importa. O que já foi fe
 
 - **Bloqueio de login expirava na hora em servidores fora do fuso de Brasília** (achado pelo teste `cincoErrosBloqueiam…`). O app agora fixa o fuso da JVM.
 - Importação de planilha `.xlsx` do investimento foi **substituída** por importação de operações em CSV (e a rota devolve 501 com mensagem clara), porque a leitura de `.xlsx` no servidor ampliaria a superfície de ataque e os dados antigos estavam incorretos.
+- **Teste em navegador real com os seus dados** (Chrome automatizado, `scripts/ui/smoke.py`, mais conferência contra o cálculo da versão Python) achou e corrigiu:
+  - a importação do seu backup falhava ao gravar tabelas de chave composta (configuração e meses): nunca tinha rodado com um banco real; agora há `ImportadorLegadoTest`;
+  - a tela **Configurações** não abria (crase duplicada no JavaScript);
+  - o termômetro do orçamento do mercado aparecia sem estilo;
+  - as abas **Posições, Imposto e Proventos** ficavam escondidas quando ainda não havia ativo cadastrado, justamente o caso de quem começa pelo CSV;
+  - o **DARF ignorava vendas de ativos sem cadastro** (a classe vinha vazia): agora a classe é deduzida do código (PETR4 ação, XPML11 FII, AAPL34 BDR, lista de ETFs e Units conhecidos), a 7ª coluna do CSV permite informar a classe, há aviso quando não dá para saber, e **Reconstruir posições cadastra os ativos do diário** (respeitando o limite do plano);
+  - cada mês do DARF aparecia como “R$ 0,00 / nada a pagar” por uma chave de JSON com outro nome (o total do ano estava certo), e o CSV do DARF saía sem valores.
 - A carteira agora **soma ao Patrimônio automaticamente**, com proteção contra contar duas vezes o que você lançou à mão.
 - O mercado deixou de ser “por pessoa”: produtos, lista e projeção são da casa; cada compra fica nas finanças de quem pagou.
 
@@ -66,4 +73,5 @@ Organizado por **quando** fazer. Cada item diz por que importa. O que já foi fe
 - Webhook sem janela de tempo (B6) e limite por IP em memória (B5): documentados.
 - Regras fiscais: swing trade 15% com isenção de R$ 20 mil em vendas de ações no mês, day trade 20%, FIIs 20%, ETFs 15% sem isenção, DARF código 6015, vencimento no último dia útil do mês seguinte, DARF abaixo de R$ 10 acumula — conferidas em fontes públicas em dezembro/2026. Cripto (código 4600) e investimentos no exterior (apuração anual, Lei 14.754/2023) ficaram sinalizados na tela.
 - O cálculo de DARF só vê as operações lançadas no app; operações antigas fora do diário geram resultado errado. A tela avisa e a aba **Posições** mostra o que o diário reconstrói.
+- A dedução de classe pelo código é um palpite: ETFs e Units que terminam em 11 e não estão na lista embutida são tratados como FII (a importação avisa). Cadastrar o ativo na classe certa, ou informar a classe no CSV, sempre vale mais. Uma tabela de ativos da B3 atualizada seria o próximo passo.
 - A brapi/BCB/Mercado Pago não puderam ser chamadas do ambiente de desenvolvimento (A2, A3).

@@ -16,6 +16,10 @@ As quantidades de cada tabela do seu arquivo estão no `LEIA-ME.txt` do zip (nã
 
 Na versão Python o mercado era por pessoa. Na versão web ele é **da casa**: os produtos de todas as pessoas são unificados pelo nome, cada item continua ligado a **quem pagou** (e ao lançamento dessa pessoa), e a lista de compras e a projeção passam a ser únicas. Nada de valores muda nas finanças de cada um.
 
+**Ciclo do mercado:** na importação o ciclo da conta é definido como **do dia 20 ao 19** (variável `APP_LEGACY_MERCADO_CICLO_DIA`, padrão 20; use 1 para mês de calendário). O ciclo de dezembro, por exemplo, vai de 20/11 a 19/12 e leva o nome do mês em que termina. Você pode mudar depois em Mercado → Ciclo e categorias. Os itens ficam no ciclo pela **data da compra**; o lançamento nas finanças continua no mês em que você o registrou (a opção “lançar no mês do ciclo” só vale para compras novas).
+
+**Conferência feita com estes dados:** depois da importação, o resumo mensal, anual e geral de cada pessoa foi comparado com o cálculo da versão Python (77 comparações, nenhuma diferença) e o total de cada ciclo do mercado foi conferido contra a soma direta dos itens do banco original.
+
 ## Como importar (uma vez)
 
 1. Suba o app em produção como no README, **sem** `APP_LEGACY_IMPORT_FILE`, e confirme que o login funciona (`/entrar`, usuário `pedro.bonatto`).

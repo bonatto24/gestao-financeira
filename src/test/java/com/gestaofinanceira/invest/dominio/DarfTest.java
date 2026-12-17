@@ -32,6 +32,13 @@ class DarfTest {
     }
 
     @Test
+    void observacaoDaIsencaoSaiEmPortugues() {
+        var meses = Darf.apurar(List.of(v("2026-03-10", "acoes", 15000.5, 2000, false)), Map.of(), R);
+        String obs = mes(meses, "2026-03").linhas().get(0).observacao();
+        assertTrue(obs.contains("R$ 15.000,50") && obs.contains("R$ 20.000,00"), obs);
+    }
+
+    @Test
     void acoesAcimaDeVinteMilPagamQuinzePorCentoDoGanhoTodo() {
         var meses = Darf.apurar(List.of(v("2026-03-10", "acoes", 25000, 3000, false)), Map.of(), R);
         var m = mes(meses, "2026-03");

@@ -53,6 +53,14 @@ public final class Darf {
                       double acumuladoDeMesesAnteriores, @JsonProperty("darf_a_pagar") double darfAPagar, String vencimento, String codigo,
                       boolean acumulouParaDepois, double darfCripto, double ganhoExterior) { }
 
+    /** 1234.5 vira "1.234,50" (a observação aparece na tela, em português), sem depender dos dados de idioma do JDK. */
+    private static String brl(double v) {
+        java.text.DecimalFormatSymbols sim = new java.text.DecimalFormatSymbols(Locale.ROOT);
+        sim.setDecimalSeparator(',');
+        sim.setGroupingSeparator('.');
+        return new java.text.DecimalFormat("#,##0.00", sim).format(v);
+    }
+
     public static Grupo grupoDaClasse(String chave) {
         String c = chave == null ? "" : chave.toLowerCase(Locale.ROOT).trim();
         if (c.equals("acoes") || c.equals("acao")) {
@@ -174,8 +182,8 @@ public final class Darf {
                 String obs = "";
                 if (bucket.equals("COMUM") && a.resultadoAcoes > 0 && a.vendasAcoes <= regras.isencaoAcoes()) {
                     ganhoIsento = a.resultadoAcoes;
-                    obs = "Vendas de ações no mês de R$ " + String.format(Locale.ROOT, "%.2f", a.vendasAcoes)
-                            + " (até R$ " + (long) regras.isencaoAcoes() + "): ganho com ações isento.";
+                    obs = "Vendas de ações no mês de R$ " + brl(a.vendasAcoes)
+                            + " (até R$ " + brl(regras.isencaoAcoes()) + "): ganho com ações isento.";
                 }
                 double resultadoTributavel = a.resultado - ganhoIsento;
                 double acumulado = prejuizo.getOrDefault(bucket, 0.0);

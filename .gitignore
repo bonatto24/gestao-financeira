@@ -37,3 +37,6 @@ uploads/
 !.env.example
 # nunca versionar dados reais de usuários
 backup-para-importar*.json
+
+# capturas de tela do teste de interface (podem conter dados reais)
+ui-shots/

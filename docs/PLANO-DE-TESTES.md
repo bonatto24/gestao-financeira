@@ -11,16 +11,20 @@ Dados 100% sintéticos; banco H2 em memória (modo PostgreSQL) e as migrações 
 | Mercado — domínio | `CicloTest`, `NomesTest`, `ProjecaoMercadoTest` | Ciclo 20→19 (dezembro = 20/11 a 19/12), virada de ano, meses curtos; reconhecimento do mesmo produto escrito de formas diferentes; projeção de fechamento e tendência |
 | Mercado — serviço | `MercadoServiceTest` | Compra paga por uma pessoa vira lançamento **nas finanças dela**; projeção e lista **da casa**; plano grátis não muda o ciclo; compras de outra conta invisíveis |
 | Investimentos — domínio | `DarfTest`, `PrecoMedioTest`, `ProventosTest`, `BenchmarkTest` | Imposto: isenção de R$ 20 mil, day trade, FIIs, ETFs, compensação de prejuízo, IRRF, DARF mínimo; preço médio e resultado realizado; calendário de proventos; rentabilidade × CDI/Ibovespa |
+| Investimentos — API | `InvestOperacoesApiTest`, `ClasseDoTickerTest` | Operações importadas por CSV sem ativo cadastrado: classe deduzida do código, DARF enxerga as vendas (e cada mês traz `darf_a_pagar`), CSV do DARF com valores, reconstrução cadastra os ativos do diário respeitando o limite do plano |
+| Importação | `ImportadorLegadoTest` | Backup da versão Python entra na conta (tabelas de chave composta, referências, mercado da casa com produtos unificados e pagador preservado), investimentos ignorados, arquivo inválido recusado, importação atômica |
 | Conta e planos | `PlanoTest`, `WebhookAssinaturaTest`, `ContaPaginasTest` | Limites de cada plano; assinatura só muda pelo estado consultado na API; troca de senha, exclusão e cancelamento |
 | Segurança | `PasswordPolicyTest`, `FieldCipherTest`, `RateLimitFilterTest`, `ClientIpResolverTest`, `ProductionConfigValidatorTest`, `MpSignatureValidatorTest`, `FluxoLoginTest`, `ApiSegurancaTest` | Política de senha, cifra, limite por IP, IP real, trava de produção, HMAC do webhook, login/bloqueio/CSRF/sessão, isolamento entre contas, 402 por plano, erros em JSON |
 | API financeira | `ApiFinanceiroFluxoTest`, `CoerceTest`, `CsvTest` | Lançar/editar/excluir, backup só da conta, CSV sem injeção de fórmula, exclusão de conta (LGPD), validação de entrada |
 | Site | `PaginasPublicasTest`, `ContextoIntegracaoTest` | Páginas públicas renderizam, cabeçalhos de segurança, robots/sitemap, área logada exige login, administrador criado |
 
+Interface em navegador real: com o app rodando, `UI_PASS=... python scripts/ui/smoke.py` (ver [scripts/ui/README.md](../scripts/ui/README.md)).
+
 Rodar tudo: `mvn verify`. Um grupo: `mvn -Dtest=DarfTest test`.
 
 ### O que os testes automáticos NÃO cobrem
 
-- A **interface** (JavaScript): só há checagem de sintaxe. Ninguém abriu as telas num navegador ainda.
+- A **aparência** da interface em outros navegadores e no celular. As telas foram percorridas em um Chrome automatizado pelo `scripts/ui/smoke.py` (erros de JavaScript, HTTP 4xx/5xx e telas vazias), mas isso não avalia o visual.
 - **Mercado Pago, brapi e Banco Central reais** (só respostas simuladas).
 - **E-mail** de recuperação de senha de ponta a ponta.
 - PostgreSQL de verdade nos testes de integração (usam H2 em modo PostgreSQL; o SQL das migrações foi validado à parte num PostgreSQL 16).
