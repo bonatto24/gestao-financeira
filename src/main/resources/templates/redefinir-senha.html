@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Nova senha | Gestão Financeira', 'Crie uma nova senha para a sua conta.', '/redefinir-senha')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('entrar')}"></header>
+<main id="conteudo" class="form-pagina">
+  <h1>Criar nova senha</h1>
+  <p class="aviso erro" th:if="${erro}" th:text="${erro}" role="alert">Erro</p>
+  <p class="aviso erro" th:if="${!valido}" role="alert">Este link é inválido ou expirou. <a href="/esqueci-senha">Peça um novo</a>.</p>
+  <form th:if="${valido}" th:action="@{/redefinir-senha}" method="post" class="form">
+    <input type="hidden" name="token" th:value="${token}">
+    <label for="senha">Nova senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+    <button class="btn grande" type="submit">Salvar senha</button>
+  </form>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

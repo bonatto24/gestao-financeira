@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Administração | Gestão Financeira</title>
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="pagina">
+<header class="topo"><a class="marca" href="/"><span th:text="${site.nome}">Gestão Financeira</span></a>
+  <nav><a href="/app">App</a><a href="/conta">Conta</a></nav></header>
+<main id="conteudo" class="miolo">
+  <h1>Administração</h1>
+  <p class="aviso ok" th:if="${ok}" th:text="${ok}">ok</p>
+  <p class="aviso erro" th:if="${erro}" th:text="${erro}">erro</p>
+  <p><strong th:text="${total}">0</strong> conta(s), <strong th:text="${pagas}">0</strong> com assinatura ativa.</p>
+  <div class="tabela-rolavel">
+  <table class="admin">
+    <thead><tr><th>Conta</th><th>Plano agora</th><th>Assinatura</th><th>Teste até</th><th>Pessoas</th><th>Último acesso</th><th>Ações</th></tr></thead>
+    <tbody>
+      <tr th:each="c : ${contas}">
+        <td><strong th:text="${c.nome}">Nome</strong><br><span class="miudo" th:text="${c.email != null ? c.email : c.login}">login</span>
+          <span class="selo" th:if="${c.admin}">admin</span><span class="selo off" th:unless="${c.ativo}">desativada</span></td>
+        <td th:text="${c.efetivo}">Grátis</td>
+        <td th:text="${c.status}">NONE</td>
+        <td th:text="${c.testeAte != null} ? ${#temporals.format(c.testeAte, 'dd/MM/yyyy')} : '-'">-</td>
+        <td th:text="${c.pessoas}">1</td>
+        <td th:text="${c.ultimoAcesso != null} ? ${#temporals.format(c.ultimoAcesso, 'dd/MM/yyyy HH:mm')} : '-'">-</td>
+        <td th:unless="${c.admin}">
+          <form th:action="@{/admin/contas/{id}/teste(id=${c.id})}" method="post" class="em-linha">
+            <label class="so-leitor" th:for="'d' + ${c.id}">Dias de teste</label>
+            <input th:id="'d' + ${c.id}" name="dias" type="number" min="1" max="365" value="14" class="curto">
+            <button class="btn secundario" type="submit">Estender teste</button></form>
+          <form th:action="@{/admin/contas/{id}/ativo(id=${c.id})}" method="post" class="em-linha">
+            <input type="hidden" name="ativo" th:value="${!c.ativo}">
+            <button class="btn secundario" type="submit" th:text="${c.ativo} ? 'Desativar' : 'Reativar'">Desativar</button></form>
+        </td>
+        <td th:if="${c.admin}">-</td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+  <h2>Últimos eventos de auditoria</h2>
+  <div class="tabela-rolavel">
+  <table class="admin">
+    <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr></thead>
+    <tbody><tr th:each="a : ${auditoria}">
+      <td th:text="${a.criado_em}">-</td><td th:text="${a.ator}">-</td><td th:text="${a.acao}">-</td><td th:text="${a.detalhe}">-</td><td th:text="${a.ip}">-</td>
+    </tr></tbody>
+  </table>
+  </div>
+</main>
+</body>
+</html>

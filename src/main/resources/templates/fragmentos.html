@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="cabeca(titulo, descricao, caminho)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${titulo}">Gestão Financeira</title>
+  <meta name="description" th:content="${descricao}">
+  <link rel="canonical" th:href="${site.baseUrl + caminho}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" th:content="${site.nome}">
+  <meta property="og:title" th:content="${titulo}">
+  <meta property="og:description" th:content="${descricao}">
+  <meta property="og:url" th:content="${site.baseUrl + caminho}">
+  <meta property="og:image" th:content="${site.baseUrl + '/img/og.png'}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f3f5ee">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header th:fragment="topo(ativo)" class="topo">
+  <a class="marca" href="/" aria-label="Início">
+    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#2744d8"/><path d="M8 22l5-6 4 3 7-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span th:text="${site.nome}">Gestão Financeira</span>
+  </a>
+  <nav aria-label="Principal">
+    <a href="/precos" th:aria-current="${ativo == 'precos'} ? 'page'">Planos</a>
+    <a href="/#mercado" th:if="${ativo == 'inicio'}">Mercado da casa</a>
+    <a href="/app" class="btn" th:if="${logado != null and logado}">Abrir o app</a>
+    <th:block th:unless="${logado != null and logado}">
+      <a href="/entrar">Entrar</a>
+      <a href="/cadastro" class="btn">Criar conta grátis</a>
+    </th:block>
+  </nav>
+</header>
+<footer th:fragment="rodape" class="rodape">
+  <div class="rodape-in">
+    <p><strong th:text="${site.nome}">Gestão Financeira</strong><br>
+      Finanças pessoais, mercado da casa e investimentos para famílias brasileiras.</p>
+    <p>
+      <a href="/precos">Planos</a> · <a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a>
+      <th:block th:if="${site.temContato()}"> · <a th:href="'mailto:' + ${site.contato}" th:text="${site.contato}">contato</a></th:block>
+    </p>
+    <p class="miudo">Os cálculos de imposto, projeções e comparações são estimativas para organização pessoal e não substituem um contador
+      nem constituem recomendação de investimento.</p>
+  </div>
+</footer>
+</body>
+</html>

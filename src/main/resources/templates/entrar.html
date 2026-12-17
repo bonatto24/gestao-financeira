@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Entrar | Gestão Financeira', 'Entre na sua conta para abrir suas finanças, o mercado da casa e os investimentos.', '/entrar')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('entrar')}"></header>
+<main id="conteudo" class="form-pagina">
+  <h1>Entrar</h1>
+  <p class="aviso ok" th:if="${param.criada}" role="status">Conta criada. Entre com seu e-mail e senha.</p>
+  <p class="aviso ok" th:if="${param.redefinida}" role="status">Senha alterada. Entre com a nova senha.</p>
+  <p class="aviso erro" th:if="${param.erro}" role="alert">E-mail ou senha incorretos.</p>
+  <p class="aviso erro" th:if="${param.bloqueado}" role="alert">Muitas tentativas. A conta ficou bloqueada por 15 minutos.</p>
+  <form th:action="@{/entrar}" method="post" class="form">
+    <label for="login">E-mail (ou usuário)</label>
+    <input id="login" name="login" type="text" autocomplete="username" required autofocus maxlength="160">
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="current-password" required maxlength="128">
+    <button class="btn grande" type="submit">Entrar</button>
+  </form>
+  <p class="links"><a href="/esqueci-senha">Esqueci minha senha</a> · <a href="/cadastro">Criar conta grátis</a></p>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

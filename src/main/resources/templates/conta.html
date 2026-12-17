@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Minha conta | Gestão Financeira', 'Plano, assinatura, senha e dados da sua conta.', '/conta')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('conta')}"></header>
+<main id="conteudo" class="miolo estreito">
+  <h1>Minha conta</h1>
+  <p class="aviso ok" th:if="${ok}" th:text="${ok}" role="status">ok</p>
+  <p class="aviso erro" th:if="${erro}" th:text="${erro}" role="alert">erro</p>
+  <p class="aviso ok" th:if="${param.assinatura}" role="status">Voltando do Mercado Pago: a confirmação do pagamento pode levar alguns minutos para aparecer aqui.</p>
+
+  <section class="bloco">
+    <h2>Plano</h2>
+    <p>Você está no plano <strong th:text="${efetivo.rotulo()}">Grátis</strong>.
+      <span th:if="${emTeste}">O teste do Plus termina em <strong th:text="${diasDeTeste}">14</strong> dia(s).</span>
+      <span th:if="${u.admin}">Conta de administrador: todos os recursos liberados.</span></p>
+    <p th:if="${assinaturaAtiva}">Assinatura <strong th:text="${contratado.rotulo()}">Plus</strong> ativa, <span th:text="${catalogo.precoTexto(contratado)}">R$ 14,90</span> por mês.</p>
+
+    <form th:if="${assinaturaAtiva}" th:action="@{/conta/cancelar}" method="post" class="linha">
+      <button class="btn secundario" type="submit">Cancelar assinatura</button>
+    </form>
+
+    <div th:unless="${assinaturaAtiva or u.admin}" class="escolha-plano">
+      <form th:each="p : ${planos}" th:if="${p.pago()}" th:action="@{/conta/assinar}" method="post" class="plano-cartao">
+        <h3 th:text="${p.rotulo()}">Plus</h3>
+        <p class="preco" th:text="${catalogo.precoTexto(p)} + ' por mês'">R$ 14,90</p>
+        <p class="miudo" th:text="'Até ' + ${p.maxPessoas()} + ' pessoas'">Até 3 pessoas</p>
+        <input type="hidden" name="plano" th:value="${p.name()}">
+        <button class="btn" type="submit">Assinar</button>
+      </form>
+    </div>
+    <p class="miudo" th:unless="${assinaturaAtiva or u.admin}">Você será levado ao Mercado Pago para concluir o pagamento. Cancele quando quiser.</p>
+  </section>
+
+  <section class="bloco">
+    <h2>Meus dados</h2>
+    <p>Nome: <strong th:text="${u.nome}">Nome</strong><br>E-mail: <strong th:text="${u.email}">email</strong></p>
+    <p><a class="btn secundario" href="/api/backup" download>Baixar uma cópia dos meus dados</a></p>
+  </section>
+
+  <section class="bloco">
+    <h2>Trocar senha</h2>
+    <form th:action="@{/conta/senha}" method="post" class="form">
+      <label for="atual">Senha atual</label>
+      <input id="atual" name="atual" type="password" autocomplete="current-password" required maxlength="128">
+      <label for="nova">Nova senha</label>
+      <input id="nova" name="nova" type="password" autocomplete="new-password" required minlength="10" maxlength="128">
+      <button class="btn" type="submit">Trocar senha</button>
+    </form>
+  </section>
+
+  <section class="bloco perigo" th:unless="${u.admin}">
+    <h2>Excluir minha conta</h2>
+    <p>Apaga a conta e todos os dados financeiros, de mercado e de investimentos de todas as pessoas dela. Não dá para desfazer.
+      Baixe uma cópia antes. Se houver assinatura ativa, cancele-a primeiro.</p>
+    <form th:action="@{/conta/excluir}" method="post" class="form">
+      <label for="senha-excluir">Digite sua senha para confirmar</label>
+      <input id="senha-excluir" name="senha" type="password" autocomplete="current-password" required maxlength="128">
+      <button class="btn perigo-btn" type="submit">Excluir tudo</button>
+    </form>
+  </section>
+
+  <div class="rodape-conta"><a href="/app">Voltar ao app</a><form th:action="@{/sair}" method="post" class="em-linha"><button class="btn-txt" type="submit">Sair</button></form></div>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

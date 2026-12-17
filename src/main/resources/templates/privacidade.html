@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Política de Privacidade | Gestão Financeira', 'Quais dados coletamos, para quê, com quem compartilhamos e como exercer seus direitos de acordo com a LGPD.', '/privacidade')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('privacidade')}"></header>
+<main id="conteudo" class="miolo texto-legal">
+  <h1>Política de Privacidade</h1>
+  <p class="miudo">Última atualização: 17/12/2026. Modelo inicial: revise com um advogado antes de operar comercialmente.</p>
+
+  <h2>1. Quem é o controlador</h2>
+  <p>O controlador dos dados é <strong th:text="${site.empresa}">Pedro Bonatto</strong><span th:if="${site.temDocumento()}"> (documento <span th:text="${site.documento}"></span>)</span>.
+    Contato:
+    <span th:if="${site.temContato()}"><a th:href="'mailto:' + ${site.contato}" th:text="${site.contato}">contato</a></span>
+    <span th:unless="${site.temContato()}">informado nesta página.</span></p>
+
+  <h2>2. Dados que tratamos</h2>
+  <ul>
+    <li><strong>Cadastro:</strong> nome, e-mail e senha (guardada apenas como hash BCrypt, nunca em texto).</li>
+    <li><strong>Dados que você cadastra:</strong> pessoas da conta, lançamentos, cartões, metas, patrimônio, compras de mercado, operações e posições de investimentos. São dados financeiros e podem ser sensíveis para você; só você e as pessoas que você convida para a sua conta os veem.</li>
+    <li><strong>Segurança e auditoria:</strong> endereço IP, horários de acesso, tentativas de entrada e eventos como troca de senha e mudanças de assinatura.</li>
+    <li><strong>Assinatura:</strong> o status e o identificador da assinatura no Mercado Pago. Dados de cartão são digitados no Mercado Pago e não passam por nós.</li>
+  </ul>
+
+  <h2>3. Para que usamos</h2>
+  <p>Para prestar o serviço contratado (executar o contrato), manter a segurança e prevenir fraudes (legítimo interesse), cobrar a assinatura, cumprir obrigações legais e responder ao seu contato.
+    Não vendemos dados e não usamos seus dados financeiros para publicidade.</p>
+
+  <h2>4. Com quem compartilhamos</h2>
+  <ul>
+    <li>Mercado Pago, para cobrança da assinatura.</li>
+    <li>Provedores de hospedagem, banco de dados e e-mail, que armazenam ou transmitem dados em nosso nome.</li>
+    <li>Fontes públicas de cotações e índices recebem apenas códigos de ativos (como tickers), nunca dados pessoais.</li>
+    <li>Autoridades, quando houver obrigação legal.</li>
+  </ul>
+
+  <h2>5. Cookies</h2>
+  <p>Usamos apenas cookies essenciais: o de sessão (para manter você conectado) e o de proteção contra requisições forjadas (CSRF). Não usamos cookies de publicidade nem de rastreamento.</p>
+
+  <h2>6. Por quanto tempo guardamos</h2>
+  <p>Enquanto a conta existir. Ao excluir a conta, os dados financeiros são apagados. Registros de segurança e de cobrança podem ser mantidos pelo prazo exigido em lei ou necessário para defesa em processos.</p>
+
+  <h2>7. Seus direitos (LGPD)</h2>
+  <p>Você pode pedir confirmação do tratamento, acesso, correção, portabilidade, anonimização ou eliminação dos dados, informação sobre compartilhamentos e revogação de consentimento.
+    Na página da conta você baixa uma cópia dos dados e exclui a conta. Para outros pedidos, use o contato acima.</p>
+
+  <h2>8. Segurança</h2>
+  <p>Usamos senhas com hash BCrypt, conexão criptografada (HTTPS), proteção contra CSRF, cabeçalhos de segurança, limite de tentativas, bloqueio temporário de contas e registro de eventos relevantes.
+    Nenhum sistema é totalmente invulnerável; em caso de incidente que afete seus dados, comunicaremos você e as autoridades conforme a lei.</p>
+
+  <h2>9. Crianças</h2>
+  <p>O serviço é destinado a maiores de 18 anos.</p>
+
+  <h2>10. Mudanças</h2>
+  <p>Podemos atualizar esta política e avisaremos sobre mudanças relevantes.</p>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

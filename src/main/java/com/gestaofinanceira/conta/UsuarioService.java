@@ -278,4 +278,48 @@ public class UsuarioService implements UserDetailsService {
             repo.save(u);
         });
     }
+
+    // ------------------------------------------------------------ conta e administração
+    @Transactional(readOnly = true)
+    public java.util.List<Usuario> listarTodos() {
+        return repo.findAll(org.springframework.data.domain.Sort.by("id"));
+    }
+
+    /** Estende (ou inicia) o período de teste do Plus; uso do administrador, com registro em auditoria. */
+    @Transactional
+    public void estenderTeste(Long id, int dias, String adminLogin, String ip) {
+        if (dias < 1 || dias > 365) {
+            throw new ErroApi("Informe de 1 a 365 dias.");
+        }
+        Usuario u = repo.findById(id).orElseThrow(() -> new ErroApi("Conta não encontrada.", 404));
+        LocalDateTime base = u.getTesteAte() != null && u.getTesteAte().isAfter(agora()) ? u.getTesteAte() : agora();
+        u.setTesteAte(base.plusDays(dias));
+        repo.save(u);
+        audit.registrar(u.getId(), adminLogin, "ADMIN_TESTE_ESTENDIDO", "usuario", String.valueOf(id), dias + " dias", ip);
+    }
+
+    @Transactional
+    public void definirAtivo(Long id, boolean ativo, String adminLogin, String ip) {
+        Usuario u = repo.findById(id).orElseThrow(() -> new ErroApi("Conta não encontrada.", 404));
+        if (u.isAdmin()) {
+            throw new ErroApi("A conta de administrador não pode ser desativada por aqui.");
+        }
+        u.setAtivo(ativo ? 1 : 0);
+        repo.save(u);
+        audit.registrar(u.getId(), adminLogin, ativo ? "ADMIN_CONTA_ATIVADA" : "ADMIN_CONTA_DESATIVADA", "usuario", String.valueOf(id), null, ip);
+    }
+
+    /** Direito de exclusão (LGPD): apaga a conta e, em cascata, todos os dados financeiros dela. Exige a senha. */
+    @Transactional
+    public void excluirConta(Long id, String senha, String ip) {
+        Usuario u = repo.findById(id).orElseThrow(() -> new ErroApi("Conta não encontrada.", 404));
+        if (u.isAdmin()) {
+            throw new ErroApi("A conta de administrador não pode ser excluída por aqui.");
+        }
+        if (!encoder.matches(senha == null ? "" : senha, u.getSenhaHash())) {
+            throw new ErroApi("A senha não confere.");
+        }
+        audit.registrar(null, u.getLogin(), "CONTA_EXCLUIDA", "usuario", String.valueOf(id), null, ip);
+        repo.delete(u);
+    }
 }
