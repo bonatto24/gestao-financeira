@@ -21,7 +21,7 @@ Regras no código (`conta/Plano`, `Usuario.planoEfetivo`): administrador = Famí
 
 1. Em **Conta → Assinar**, o app cria uma *assinatura recorrente mensal* (preapproval) no Mercado Pago com a referência `USER-<id>-PLAN-<PLUS|FAMILIA>` e leva a pessoa ao checkout do Mercado Pago (o cartão nunca passa pelo seu servidor).
 2. O Mercado Pago avisa `POST /webhook/mp/subscription`. O app confere a assinatura HMAC, **consulta a API** para saber o estado verdadeiro da assinatura e só então muda o plano.
-3. Estados: `authorized` → ativa; `paused`/`cancelled` → volta ao Grátis (dados mantidos); pagamento atrasado mantém o plano por tolerância (`PAST_DUE`).
+3. Estados: `authorized` → ativa; `paused` → suspensa e `cancelled` → cancelada (nos dois casos a conta volta ao Grátis e mantém os dados); `pending` e estados desconhecidos não mudam nada. O estado `PAST_DUE` (tolerância de pagamento atrasado) existe no código, mas hoje nenhum evento do Mercado Pago o define: um cartão recusado aparece como `paused`/`cancelled` quando o Mercado Pago desistir de cobrar. Avisar o usuário por e-mail quando isso acontece está no [ROADMAP](ROADMAP.md).
 4. **Cancelar** (Conta → Cancelar) cancela no Mercado Pago e na hora na conta.
 
 ## Roteiro para validar a cobrança (faça antes de divulgar)

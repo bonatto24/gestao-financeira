@@ -29,6 +29,7 @@ Organizado por **quando** fazer. Cada item diz por que importa. O que já foi fe
 | B8 | **PostgreSQL de verdade nos testes** (serviço do GitHub Actions ou Testcontainers) | Hoje os testes usam H2 em modo PostgreSQL |
 | B9 | Logs estruturados + alerta de erro (Sentry, Better Stack) | Você precisa saber que algo quebrou antes do usuário avisar |
 | B10 | Política de retenção da tabela `auditoria` | Cresce sem limite |
+| B11 | **E-mail ao usuário quando a cobrança falha** (assinatura pausada/cancelada pelo Mercado Pago) e período de carência | Hoje a conta só volta ao Grátis, sem aviso |
 
 ## C. Produto (ordem sugerida pelo valor para o seu caso)
 
