@@ -77,7 +77,7 @@ public class ImportadorLegado {
             if (pid != null) {
                 Map<String, Object> c = copiar(r, CONFIG);
                 c.put("pessoa_id", pid);
-                db.insert("config", c);
+                db.inserirLinha("config", c);
             }
         }
         // pessoas sem linha de configuração (backup incompleto) recebem a padrão
@@ -109,7 +109,7 @@ public class ImportadorLegado {
                 c.put("ano", r.path("ano").asInt());
                 c.put("mes", r.path("mes").asInt());
                 c.put("renda_planejada", r.path("renda_planejada").isNumber() ? r.path("renda_planejada").asDouble() : null);
-                db.insert("meses", c);
+                db.inserirLinha("meses", c);
             }
         }
         resumo.put("lancamentos", lancs.size());

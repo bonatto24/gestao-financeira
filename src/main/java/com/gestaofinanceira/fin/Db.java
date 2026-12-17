@@ -66,7 +66,19 @@ public class Db {
         return jdbc.update(sql, args);
     }
 
-    /** INSERT com colunas nomeadas; devolve o id gerado. */
+    /** INSERT com colunas nomeadas em tabela SEM coluna id (chave composta, como config e meses). Devolve as linhas inseridas. */
+    public int inserirLinha(String tabela, Map<String, Object> colunas) {
+        List<String> nomes = new ArrayList<>(colunas.keySet());
+        for (String n : nomes) {
+            validarIdentificador(n);
+        }
+        validarIdentificador(tabela);
+        String sql = "INSERT INTO " + tabela + " (" + String.join(",", nomes) + ") VALUES ("
+                + String.join(",", nomes.stream().map(n -> "?").toList()) + ")";
+        return jdbc.update(sql, nomes.stream().map(colunas::get).toArray());
+    }
+
+    /** INSERT com colunas nomeadas; devolve o id gerado (a tabela precisa ter coluna id). */
     public long insert(String tabela, Map<String, Object> colunas) {
         List<String> nomes = new ArrayList<>(colunas.keySet());
         for (String n : nomes) {
