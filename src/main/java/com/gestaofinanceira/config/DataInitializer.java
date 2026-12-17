@@ -38,6 +38,7 @@ public class DataInitializer implements CommandLineRunner {
     private final String nome;
     private final String senha;
     private final String arquivoLegado;
+    private final int cicloDiaMercado;
 
     public DataInitializer(UsuarioService usuarios, Db db, Seed seed, ImportadorLegado importador,
                            TransactionTemplate tx,
@@ -46,7 +47,8 @@ public class DataInitializer implements CommandLineRunner {
                            @Value("${app.admin.email:}") String email,
                            @Value("${app.admin.nome:Pedro Bonatto}") String nome,
                            @Value("${app.admin.password:}") String senha,
-                           @Value("${app.legacy-import.file:}") String arquivoLegado) {
+                           @Value("${app.legacy-import.file:}") String arquivoLegado,
+                           @Value("${app.legacy-import.mercado-ciclo-dia:20}") int cicloDiaMercado) {
         this.usuarios = usuarios;
         this.db = db;
         this.seed = seed;
@@ -58,6 +60,7 @@ public class DataInitializer implements CommandLineRunner {
         this.nome = nome;
         this.senha = senha;
         this.arquivoLegado = arquivoLegado;
+        this.cicloDiaMercado = cicloDiaMercado;
     }
 
     @Override
@@ -85,8 +88,14 @@ public class DataInitializer implements CommandLineRunner {
         if (arquivoLegado != null && !arquivoLegado.isBlank()) {
             Path arq = Path.of(arquivoLegado);
             if (Files.isRegularFile(arq)) {
-                var resumo = tx.execute(st -> importador.importar(contaId, arq));
-                log.info("Importação legada concluída: {}", resumo);
+                var resumo = tx.execute(st -> {
+                    var r = importador.importar(contaId, arq);
+                    // o mercado da casa do dono começa no ciclo dele (padrão: do dia 20 ao 19); 1 = mês de calendário
+                    int dia = Math.min(Math.max(cicloDiaMercado, 1), 28);
+                    db.exec("UPDATE mercado_config SET ciclo_dia_inicio=? WHERE conta_id=?", dia, contaId);
+                    return r;
+                });
+                log.info("Importação legada concluída: {} (ciclo do mercado: dia {})", resumo, Math.min(Math.max(cicloDiaMercado, 1), 28));
                 return;
             }
             log.warn("APP_LEGACY_IMPORT_FILE não encontrado: {}", arquivoLegado);

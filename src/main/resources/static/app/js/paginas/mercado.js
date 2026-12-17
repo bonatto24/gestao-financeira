@@ -90,7 +90,7 @@ function compras() {
       <div style="--cor:var(--nec)"><div class="l">Lançado nas finanças</div><div class="v">${brl(m.lancado_no_painel)}</div><div class="p">${dif > 0 ? `${brl(dif)} ainda não ligados` : "tudo ligado às finanças"}</div></div>
     </div>
     <div class="grade c2" style="margin-top:14px">${divisao(m.por_pessoa, m.total)}
-      ${usoOrc !== null ? `<div class="painel">${termometro(usoOrc)}<p class="pequeno mudo">Uso do orçamento de mercado da casa neste ciclo.</p></div>` : `<div class="painel vazio"><strong>Sem orçamento definido</strong>Defina o orçamento do mercado em Ciclo e categorias para ver o termômetro.</div>`}</div>
+      ${usoOrc !== null ? `<div class="painel"><div class="escala" style="grid-column:auto">${termometro(usoOrc)}</div><p class="pequeno mudo">Uso do orçamento de mercado da casa neste ciclo.</p></div>` : `<div class="painel vazio"><strong>Sem orçamento definido</strong>Defina o orçamento do mercado em Ciclo e categorias para ver o termômetro.</div>`}</div>
     ${dif > 0 ? `<div class="faixa atencao" style="margin-top:14px">${brl(dif)} em compras deste ciclo estão só aqui e não entram nas finanças de ninguém. Use <strong>Ligar às finanças</strong> em cada compra.</div>` : ""}
     <div class="secao">${m.compras.length ? m.compras.map(cartaoCompra).join("") : `<div class="painel vazio"><strong>Nenhuma compra neste ciclo</strong>Registre uma ida ao mercado com os itens da nota, dizendo quem pagou. Os produtos ficam guardados e você passa a comparar preços entre lojas.</div>`}</div>`;
 }

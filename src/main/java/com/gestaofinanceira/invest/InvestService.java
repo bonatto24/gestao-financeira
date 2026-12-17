@@ -691,6 +691,11 @@ public class InvestService {
         if (ativo != null) {
             Map<String, Object> cl = db.row("SELECT chave FROM invest_classes WHERE id=?", l(ativo, "classe_id"));
             classe = cl == null ? "" : s(cl, "chave");
+        } else {
+            // sem ativo cadastrado: vale a classe informada; senão, um palpite pelo código (o cadastro, quando existir, manda)
+            String informada = d.get("classe") == null ? "" : d.get("classe").toString().trim().toLowerCase(Locale.ROOT);
+            classe = com.gestaofinanceira.invest.dominio.ClasseDoTicker.valida(informada)
+                    ? informada : com.gestaofinanceira.invest.dominio.ClasseDoTicker.inferir(ticker);
         }
         Double resultado = null;
         String aviso = null;

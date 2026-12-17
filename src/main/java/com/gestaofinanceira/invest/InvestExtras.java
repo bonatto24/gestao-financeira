@@ -6,6 +6,7 @@ import com.gestaofinanceira.api.Csv;
 import com.gestaofinanceira.api.ErroApi;
 import com.gestaofinanceira.fin.Db;
 import com.gestaofinanceira.invest.dominio.Benchmark;
+import com.gestaofinanceira.invest.dominio.ClasseDoTicker;
 import com.gestaofinanceira.invest.dominio.Darf;
 import com.gestaofinanceira.invest.dominio.Operacao;
 import com.gestaofinanceira.invest.dominio.PrecoMedio;
@@ -76,7 +77,11 @@ public class InvestExtras {
                 + "FROM invest_ops o LEFT JOIN invest_ativos a ON a.id=o.ativo_id LEFT JOIN invest_classes c ON c.id=a.classe_id "
                 + "WHERE o.pessoa_id=? AND o.tipo IN ('compra','venda') ORDER BY o.data, o.id", pid)) {
             try {
-                ops.add(new Operacao(l(r, "id"), LocalDate.parse(s(r, "data")), s(r, "ticker"), s(r, "classe"), s(r, "tipo"),
+                String classe = s(r, "classe");
+                if (classe.isBlank()) {
+                    classe = ClasseDoTicker.inferir(s(r, "ticker"));
+                }
+                ops.add(new Operacao(l(r, "id"), LocalDate.parse(s(r, "data")), s(r, "ticker"), classe, s(r, "tipo"),
                         d(r, "quantidade"), d(r, "total"), d(r, "taxas"), b(r, "daytrade")));
             } catch (DateTimeParseException e) {
                 // operação com data ilegível não entra no cálculo
@@ -87,6 +92,15 @@ public class InvestExtras {
 
     /** Compara as posições cadastradas com as reconstruídas pelo diário; com {@code aplicar}, grava quantidade e preço médio. */
     public Map<String, Object> posicoes(long pid, boolean aplicar, List<Long> somenteAtivos) {
+        return posicoes(pid, aplicar, somenteAtivos, false, 0);
+    }
+
+    /**
+     * Como {@link #posicoes(long, boolean, List)}; com {@code criarAtivos}, os códigos do diário que ainda não têm ativo e
+     * cuja posição é maior que zero passam a existir (até {@code limiteNovos}, o que sobra do plano).
+     */
+    public Map<String, Object> posicoes(long pid, boolean aplicar, List<Long> somenteAtivos, boolean criarAtivos, int limiteNovos) {
+        invest.config(pid);   // garante as classes padrão da pessoa
         PrecoMedio.Resultado res = PrecoMedio.calcular(carregarOperacoes(pid));
         List<Map<String, Object>> linhas = new ArrayList<>();
         List<String> cadastrados = new ArrayList<>();
@@ -118,23 +132,69 @@ public class InvestExtras {
             linhas.add(m);
         }
         List<Map<String, Object>> semCadastro = new ArrayList<>();
+        List<String> avisosPosicoes = new ArrayList<>(res.avisos());
+        int criados = 0;
         for (PrecoMedio.Posicao p : res.posicoes().values()) {
-            if (!cadastrados.contains(p.ticker())) {
+            // códigos já zerados no diário não precisam de cadastro (as vendas deles continuam valendo no DARF)
+            if (!cadastrados.contains(p.ticker()) && p.quantidade() > 1e-9) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("ticker", p.ticker());
+                m.put("classe", p.classe());
                 m.put("calculado_quantidade", r(p.quantidade(), 8));
                 m.put("calculado_preco_medio", r(p.precoMedio(), 4));
+                if (aplicar && criarAtivos) {
+                    if (criados >= limiteNovos) {
+                        avisosPosicoes.add(p.ticker() + ": não foi cadastrado porque o limite de ativos do plano foi atingido.");
+                    } else if (p.classe() == null || p.classe().isBlank()) {
+                        avisosPosicoes.add(p.ticker() + ": classe não reconhecida; cadastre o ativo manualmente na classe certa.");
+                    } else {
+                        criarAtivoDoDiario(pid, p);
+                        criados++;
+                        continue;
+                    }
+                }
                 semCadastro.add(m);
             }
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("posicoes", linhas);
         out.put("sem_cadastro", semCadastro);
-        out.put("avisos", res.avisos());
+        out.put("avisos", avisosPosicoes);
         out.put("alterados", alterados);
+        out.put("criados", criados);
         out.put("nota", "O diário precisa conter todas as compras e vendas desde o início; posições anteriores ao diário serão "
                 + "substituídas pelo que o diário mostra. Confira a coluna “difere” antes de aplicar.");
         return out;
+    }
+
+    /** Cadastra o ativo que só existia no diário, na classe do código (criando ETF/BDR sob demanda). */
+    private void criarAtivoDoDiario(long pid, PrecoMedio.Posicao p) {
+        String chave = p.classe();
+        Object classeId = db.val("SELECT id FROM invest_classes WHERE pessoa_id=? AND chave=?", pid, chave);
+        if (classeId == null) {
+            String nome = switch (chave) {
+                case "etf" -> "ETFs";
+                case "bdr" -> "BDRs";
+                default -> chave.substring(0, 1).toUpperCase(Locale.ROOT) + chave.substring(1).replace('_', ' ');
+            };
+            long ordem = db.count("SELECT COUNT(*) FROM invest_classes WHERE pessoa_id=?", pid);
+            classeId = db.insert("invest_classes", Db.mapa("pessoa_id", pid, "chave", chave, "nome", nome, "pct_ideal", 0.0,
+                    "retorno", 11.0, "volatilidade", 18.0, "modo", "nota", "por_valor", 0, "fracionavel", 0, "cor", "#6b7a89", "ordem", ordem));
+        }
+        // sem cotação ainda: usa o preço da última operação até a primeira atualização de preços
+        Map<String, Object> ultima = db.row("SELECT preco, data FROM invest_ops WHERE pessoa_id=? AND UPPER(ticker)=? AND preco>0 "
+                + "ORDER BY data DESC, id DESC LIMIT 1", pid, p.ticker());
+        Map<String, Object> cols = new LinkedHashMap<>();
+        cols.put("pessoa_id", pid);
+        cols.put("classe_id", ((Number) classeId).longValue());
+        cols.put("ticker", p.ticker());
+        cols.put("nome", p.ticker());
+        cols.put("quantidade", p.quantidade());
+        cols.put("preco_medio", p.precoMedio());
+        cols.put("preco_atual", ultima == null ? 0.0 : d(ultima, "preco"));
+        cols.put("preco_em", ultima == null ? null : s(ultima, "data"));
+        cols.put("status", "carteira");
+        db.insert("invest_ativos", cols);
     }
 
     // ------------------------------------------------------------------------ DARF
@@ -180,7 +240,18 @@ public class InvestExtras {
         out.put("pendente", r2(pendente));
         out.put("codigo", "6015");
         out.put("classes_fora_do_calculo", fora);
-        out.put("avisos", res.avisos());
+        List<String> avisosDarf = new ArrayList<>(res.avisos());
+        java.util.Set<String> semClasse = new java.util.TreeSet<>();
+        for (PrecoMedio.Venda v : res.vendas()) {
+            if (v.classe() == null || v.classe().isBlank()) {
+                semClasse.add(v.ticker());
+            }
+        }
+        if (!semClasse.isEmpty()) {
+            avisosDarf.add("Vendas de " + String.join(", ", semClasse) + " ficaram fora do cálculo: a classe do ativo não é reconhecida. "
+                    + "Cadastre o ativo na classe certa ou registre a operação informando a classe.");
+        }
+        out.put("avisos", avisosDarf);
         out.put("regras", Map.of("aliquota_comum", aliqComum, "aliquota_daytrade", aliqDayTrade, "aliquota_fii", aliqFii,
                 "isencao_acoes", d(cfg, "isencao_acoes"), "isencao_cripto", d(cfg, "isencao_cripto"), "darf_minimo", minimo,
                 "abater_irrf", abaterIrrf));
@@ -301,7 +372,7 @@ public class InvestExtras {
         return Double.parseDouble(t);
     }
 
-    /** Importa operações de um texto CSV: {@code data;ticker;tipo;quantidade;preco;taxas} (cabeçalho opcional). */
+    /** Importa operações de um texto CSV: {@code data;ticker;tipo;quantidade;preco;taxas;classe} (cabeçalho e as duas últimas colunas opcionais). */
     public Map<String, Object> importarOperacoes(long pid, String texto) {
         if (texto == null || texto.isBlank()) {
             throw new ErroApi("Cole o conteúdo do CSV no campo “texto”.");
@@ -313,6 +384,8 @@ public class InvestExtras {
         int importadas = 0;
         int duplicadas = 0;
         List<Map<String, Object>> erros = new ArrayList<>();
+        java.util.Set<String> avisados = new java.util.LinkedHashSet<>();
+        List<String> avisos = new ArrayList<>();
         for (int n = 0; n < linhas.length; n++) {
             String linha = linhas[n].trim();
             if (linha.isEmpty() || linha.startsWith("#")) {
@@ -359,6 +432,19 @@ public class InvestExtras {
                 corpo.put("preco", preco);
                 corpo.put("taxas", taxas);
                 corpo.put("total", total);
+                String classeInformada = c.length > 6 ? c[6].trim().toLowerCase(Locale.ROOT) : "";
+                if (!classeInformada.isEmpty()) {
+                    if (!ClasseDoTicker.valida(classeInformada)) {
+                        throw new IllegalArgumentException("Classe inválida: " + c[6].trim());
+                    }
+                    corpo.put("classe", classeInformada);
+                } else if (avisados.add(ticker)) {
+                    if (ClasseDoTicker.incerto(ticker)) {
+                        avisos.add(ticker + ": terminado em 11, foi tratado como fundo imobiliário. Se for ETF ou Unit, informe a classe na 7ª coluna (etf ou acoes).");
+                    } else if (ClasseDoTicker.inferir(ticker).isEmpty()) {
+                        avisos.add(ticker + ": classe não reconhecida; o ativo fica fora do DARF até ser cadastrado ou ter a classe informada na 7ª coluna.");
+                    }
+                }
                 invest.registrarOp(pid, corpo);
                 importadas++;
             } catch (NumberFormatException | DateTimeParseException e) {
@@ -374,6 +460,7 @@ public class InvestExtras {
         out.put("importadas", importadas);
         out.put("duplicadas_ignoradas", duplicadas);
         out.put("erros", erros);
+        out.put("avisos", avisos);
         out.put("proximo_passo", "Use “Reconstruir posições” para atualizar quantidade e preço médio a partir do diário.");
         return out;
     }

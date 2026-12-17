@@ -160,23 +160,24 @@ export function posicoes(r, ctx) {
   return `
     <div class="painel"><p>O diário de operações pode reconstruir a quantidade e o preço médio de cada ativo (método do preço médio). Compare com o que está cadastrado e aplique só se o diário estiver completo, desde a primeira compra.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="b-simular-pos" disabled>Simulação abaixo</button>
-        <button class="btn primario" id="b-aplicar-pos" ${d.posicoes.some((p) => p.difere) ? "" : "disabled"}>Aplicar posições do diário</button>
+        <button class="btn primario" id="b-aplicar-pos" ${d.posicoes.some((p) => p.difere) || d.sem_cadastro?.some((p) => p.calculado_quantidade > 0 && p.classe) ? "" : "disabled"}>Aplicar posições do diário</button>
         ${ctx.csv ? `<a class="btn" href="/api/p/${ctx.pid}/invest/export/ativos" download>Exportar ativos (CSV)</a><a class="btn" href="/api/p/${ctx.pid}/invest/export/ops" download>Exportar operações (CSV)</a>` : ""}</div></div>
     <div class="tabela-wrap secao">${d.posicoes.length ? `<table class="compacta" style="min-width:780px"><thead><tr><th>Ativo</th><th class="num">Qtd. cadastrada</th><th class="num">Qtd. do diário</th><th class="num">PM cadastrado</th><th class="num">PM do diário</th><th class="num">Resultado realizado</th><th></th></tr></thead><tbody>
       ${d.posicoes.map((p) => `<tr><td style="padding:6px 8px"><strong>${esc(p.ticker)}</strong></td><td class="num">${esc(fmtQtd(p.cadastrado_quantidade))}</td><td class="num"><strong>${esc(fmtQtd(p.calculado_quantidade))}</strong></td>
         <td class="num">${brl(p.cadastrado_preco_medio)}</td><td class="num"><strong>${brl(p.calculado_preco_medio)}</strong></td><td class="num ${sinal(p.resultado_realizado)}">${mais(p.resultado_realizado)}</td>
         <td>${p.difere ? '<span class="etiqueta vermelha">difere</span>' : '<span class="etiqueta verde">confere</span>'}</td></tr>`).join("")}</tbody></table>`
       : `<div class="vazio"><strong>Sem operações</strong>Registre operações ou importe o CSV da corretora (aba Premissas e dados).</div>`}</div>
-    ${d.sem_cadastro?.length ? `<div class="faixa atencao" style="margin-top:14px"><strong>Ativos do diário sem cadastro</strong><ul style="margin:6px 0 0 18px">${d.sem_cadastro.map((p) => `<li>${esc(p.ticker)}: ${esc(fmtQtd(p.calculado_quantidade))} a ${brl(p.calculado_preco_medio)}</li>`).join("")}</ul></div>` : ""}
+    ${d.sem_cadastro?.length ? `<div class="faixa atencao" style="margin-top:14px"><strong>Ativos do diário sem cadastro</strong><p class="pequeno" style="margin:4px 0 0">Ao aplicar, os que têm posição e classe reconhecida são cadastrados (a classe vem do código do ativo; revise depois).</p><ul style="margin:6px 0 0 18px">${d.sem_cadastro.map((p) => `<li>${esc(p.ticker)}: ${esc(fmtQtd(p.calculado_quantidade))} a ${brl(p.calculado_preco_medio)}${p.classe ? "" : " · classe não reconhecida"}</li>`).join("")}</ul></div>` : ""}
     ${d.avisos?.length ? `<div class="faixa atencao" style="margin-top:14px"><strong>Avisos</strong><ul style="margin:6px 0 0 18px">${d.avisos.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>` : ""}
     <p class="pequeno mudo" style="margin-top:12px">${esc(d.nota)}</p>`;
 }
 
 export function ligarPosicoes(raiz, ctx) {
   raiz.querySelector("#b-aplicar-pos")?.addEventListener("click", () => tentar(async () => {
-    if (!(await confirmar("Aplicar as posições do diário?", "A quantidade e o preço médio dos ativos que diferem serão substituídos pelos calculados a partir das operações.", "Aplicar"))) return;
+    if (!(await confirmar("Aplicar as posições do diário?", "A quantidade e o preço médio dos ativos que diferem serão substituídos pelos calculados a partir das operações, e os ativos que só existem no diário serão cadastrados.", "Aplicar"))) return;
     const r = await ctx.apiP("POST", "invest/posicoes/reconstruir", {});
-    aviso(`${r.alterados} ativo(s) atualizado(s).`);
+    aviso(`${r.alterados} ativo(s) atualizado(s) e ${r.criados || 0} cadastrado(s).`);
+    if (r.avisos?.length) aviso(r.avisos.join(" · "), true);
     await ctx.recarregar();
   }));
 }

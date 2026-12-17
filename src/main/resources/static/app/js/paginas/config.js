@@ -47,7 +47,7 @@ function pintar() {
     <section class="secao"><div class="painel"><h2>Seus dados</h2>
       <p class="mudo" style="margin:6px 0 12px">Os dados ficam guardados na sua conta, no servidor. Baixe uma cópia completa em um arquivo sempre que quiser.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="baixar">${icone("baixar")}Baixar cópia dos dados (.json)</button>
-        <a class="btn" href="/conta">Conta, plano e senha</a></div></div></section>``;
+        <a class="btn" href="/conta">Conta, plano e senha</a></div></div></section>`;
 
   const lerCfg = () => Object.fromEntries([...raiz.querySelectorAll("[data-cfg]")].map((i) => [i.dataset.cfg, lerValor(i.value)]));
   raiz.querySelectorAll("[data-cfg^=pct]").forEach((i) => i.addEventListener("input", () => {

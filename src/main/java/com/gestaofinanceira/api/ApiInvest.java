@@ -147,7 +147,12 @@ public class ApiInvest implements Rotas.Modulo {
                     ids.add(o instanceof Number n ? n.longValue() : id(String.valueOf(o)));
                 }
             }
-            return extras.posicoes(pid, true, ids);
+            // o que sobra do limite de ativos do plano (somando as pessoas da conta)
+            int max = q.plano.maxAtivos();
+            long usados = q.db.count("SELECT COUNT(*) FROM invest_ativos a JOIN pessoas p ON p.id=a.pessoa_id WHERE p.conta_id=?", q.contaId);
+            int sobra = max == Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.max(0, max - usados);
+            boolean criar = !Boolean.FALSE.equals(q.corpoOuVazio().get("criar_ativos"));
+            return extras.posicoes(pid, true, ids, criar, sobra);
         });
 
         // exportação CSV

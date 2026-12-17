@@ -8,6 +8,8 @@ const ABAS = [["geral", "Visão geral"], ["rebalancear", "Rebalancear"], ["ativo
   ["posicoes", "Posições"], ["imposto", "Imposto (DARF)"], ["proventos", "Proventos"], ["comparar", "CDI e Ibovespa"],
   ["projecoes", "Projeções"], ["premissas", "Premissas e dados"]];
 const NOVAS = ["imposto", "proventos", "comparar", "posicoes"];
+// abas que funcionam só com o diário de operações, mesmo sem nenhum ativo cadastrado
+const DA_OPERACAO = ["ops", "posicoes", "imposto", "proventos", "premissas"];
 const STATUS = [["carteira", "Na carteira"], ["observar", "Observar"], ["sair", "Sair"], ["descartada", "Descartada"]];
 const NIVEL = { aviso: "atencao", info: "info", erro: "falta" };
 const HORIZONTES = [1, 3, 5, 10, 15, 20, 30];
@@ -59,7 +61,7 @@ function pintar() {
         <button class="btn primario" id="b-ativo">${icone("mais")}Ativo</button></div></header>
     <nav class="abas" aria-label="Seções de investimentos">${ABAS.map(([k, r]) =>
       `<a href="#/invest/${k}" ${k === aba ? 'aria-current="page"' : ""}>${r}</a>`).join("")}</nav>
-    <div id="corpo">${vazio && aba !== "premissas" ? telaVazia() : { geral, rebalancear, ativos, ops: operacoes, projecoes, premissas,
+    <div id="corpo">${vazio && !DA_OPERACAO.includes(aba) ? telaVazia() : { geral, rebalancear, ativos, ops: operacoes, projecoes, premissas,
       imposto: () => novas.imposto(extra, ctxNovas()), proventos: () => novas.proventos(extra, ctxNovas()),
       comparar: () => novas.comparar(extra, ctxNovas()), posicoes: () => novas.posicoes(extra, ctxNovas()) }[aba]()}</div>`;
   $("#b-precos", raiz).onclick = formPrecos;
@@ -330,8 +332,8 @@ function premissas() {
         <button class="btn pequeno icone" data-nota-del="${n.id}" aria-label="Excluir anotação">${icone("lixo")}</button></div>`).join("") : '<p class="mudo">Nenhuma anotação.</p>'}</div></section>
     <section class="secao"><header><div><h2>Importar operações (CSV)</h2><p class="sub">Cole as linhas exportadas da corretora ou de uma planilha. Duplicadas são ignoradas.</p></div></header>
       <div class="painel"><div class="campo"><label for="txt-ops">Uma operação por linha</label>
-        <textarea id="txt-ops" rows="6" placeholder="data;ticker;tipo;quantidade;preço;taxas&#10;15/03/2026;PETR4;compra;100;38,52;4,90" style="width:100%;font-family:ui-monospace,monospace"></textarea>
-        <span class="dica">Colunas: data (dd/mm/aaaa ou aaaa-mm-dd), ticker, tipo (compra, venda), quantidade, preço e taxas. Separador “;”, tabulação ou vírgula.</span></div>
+        <textarea id="txt-ops" rows="6" placeholder="data;ticker;tipo;quantidade;preço;taxas;classe&#10;15/03/2026;PETR4;compra;100;38,52;4,90;acoes" style="width:100%;font-family:ui-monospace,monospace"></textarea>
+        <span class="dica">Colunas: data (dd/mm/aaaa ou aaaa-mm-dd), ticker, tipo (compra, venda, provento), quantidade, preço, taxas e, se quiser, a classe (acoes, fiis, etf, bdr, cripto). Separador “;” ou tabulação; decimais com vírgula ou ponto. Sem a classe, ela é deduzida do código (ex.: PETR4 é ação).</span></div>
         <p style="margin-top:10px"><button class="btn primario" id="b-import-ops">Importar operações</button></p>
         <div id="res-import" style="margin-top:12px"></div></div></section>
     <section class="secao"><header><div><h2>Seus dados</h2><p class="sub">Exporte tudo desta carteira quando quiser.</p></div></header>
@@ -473,7 +475,9 @@ function ligar() {
     const r = await apiP("POST", "invest/ops/importar", { texto });
     await carregar();
     $("#res-import", raiz).innerHTML = `<div class="faixa ok">${r.importadas} operação(ões) importada(s)${r.duplicadas_ignoradas ? `, ${r.duplicadas_ignoradas} duplicada(s) ignorada(s)` : ""}. ${esc(r.proximo_passo || "")}</div>
-      ${(r.erros || []).slice(0, 8).map((e) => `<div class="faixa atencao" style="margin-top:8px">Linha ${esc(String(e.linha))}: ${esc(e.erro)}</div>`).join("")}`;
+      ${(r.avisos || []).slice(0, 8).map((a) => `<div class="faixa atencao" style="margin-top:8px">${esc(a)}</div>`).join("")}
+      ${(r.erros || []).slice(0, 8).map((e) => `<div class="faixa atencao" style="margin-top:8px">Linha ${esc(String(e.linha))}: ${esc(e.erro)}</div>`).join("")}
+      ${r.importadas ? '<p style="margin-top:10px"><a class="btn" href="#/invest/posicoes">Reconstruir posições</a> <a class="btn" href="#/invest/imposto">Ver DARF</a></p>' : ""}`;
   }));
 
   raiz.onclick = (e) => {
