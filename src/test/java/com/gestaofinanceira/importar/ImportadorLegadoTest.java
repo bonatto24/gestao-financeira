@@ -96,7 +96,8 @@ class ImportadorLegadoTest {
     @Test
     void mercadoViraDaCasaComProdutosUnificadosEPagadorPreservado() throws Exception {
         long conta = novaConta();
-        tx.execute(st -> importador.importar(conta, json.readTree(BACKUP)));
+        JsonNode raiz = json.readTree(BACKUP);
+        tx.execute(st -> importador.importar(conta, raiz));
         // "Leite integral" e "leite integral" viram um produto só
         assertEquals(1L, db.count("SELECT COUNT(*) FROM mercado_produtos WHERE conta_id=?", conta));
         assertEquals(2L, db.count("SELECT COUNT(*) FROM mercado_itens WHERE conta_id=?", conta));
@@ -116,7 +117,8 @@ class ImportadorLegadoTest {
     @Test
     void dadosDeInvestimentoDoArquivoSaoIgnorados() throws Exception {
         long conta = novaConta();
-        tx.execute(st -> importador.importar(conta, json.readTree(BACKUP)));
+        JsonNode raiz = json.readTree(BACKUP);
+        tx.execute(st -> importador.importar(conta, raiz));
         assertEquals(0L, db.count("SELECT COUNT(*) FROM invest_ativos a JOIN pessoas p ON p.id=a.pessoa_id WHERE p.conta_id=?", conta));
     }
 
