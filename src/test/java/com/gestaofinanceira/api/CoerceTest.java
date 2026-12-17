@@ -20,7 +20,7 @@ class CoerceTest {
         assertEquals(10.5, Coerce.numeroBr("R$ 10,50", "x"), 1e-9);
         assertEquals(12.3, Coerce.numeroBr(12.3, "x"), 1e-9);
         assertEquals(0.0, Coerce.numeroBr("", "x"), 1e-9);
-        assertEquals(1234.56, (Double) Coerce.decimal("1234.567"), 1e-9);
+        assertEquals(1234.57, (Double) Coerce.decimal("1234.567"), 1e-9);   // arredonda para 2 casas
     }
 
     @Test

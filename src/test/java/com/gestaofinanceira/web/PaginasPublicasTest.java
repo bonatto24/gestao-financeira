@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -75,10 +76,13 @@ class PaginasPublicasTest {
 
     @Test
     void areaLogadaEAdminPedemLogin() throws Exception {
-        mvc.perform(get("/app")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/entrar"));
-        mvc.perform(get("/conta")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/entrar"));
-        mvc.perform(get("/admin")).andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/entrar"));
-        mvc.perform(get("/app/js/app.js")).andExpect(status().is3xxRedirection());
+        // o navegador sempre manda Accept: text/html; sem ele o Spring Security responde 401 em vez de redirecionar
+        for (String caminho : new String[]{"/app", "/conta", "/admin"}) {
+            mvc.perform(get(caminho).accept(MediaType.TEXT_HTML))
+                    .andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("**/entrar"));
+        }
+        mvc.perform(get("/app/js/app.js").accept(MediaType.TEXT_HTML)).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/app/js/app.js")).andExpect(status().is4xxClientError());
     }
 
     @Test
