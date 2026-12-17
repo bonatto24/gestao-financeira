@@ -3,7 +3,7 @@ import { $, aviso, brl, confirmar, esc, icone, lerValor, num2, tentar } from "..
 import { S, apiP } from "../estado.js";
 import { faixaEmpilhada } from "../graficos.js";
 
-// Cada coluna: k = campo; onde = "raiz" (nome/valor/atualizado_em) ou "dados" (JSON); tipo = texto | valor | data | select
+// Cada coluna: k = campo; onde = "raiz" (nome/valor/atualizado_em) ou "dados" (JSON); tipo = texto | valor | data | select | check
 const SECOES = {
   guardado: {
     titulo: "Dinheiro guardado", cor: "#0b8f8f", novo: "Adicionar reserva", vazio: "Reservas, poupança e dinheiro parado em conta.",
@@ -18,7 +18,8 @@ const SECOES = {
       { k: "nome", r: "Tipo", onde: "raiz" }, { k: "valor", r: "Valor atual", onde: "raiz", tipo: "valor" }, { k: "corretora", r: "Corretora", onde: "dados" },
       { k: "atualizado_em", r: "Atualizado em", onde: "raiz", tipo: "data" },
       { k: "categoria", r: "Categoria", onde: "dados", tipo: "select", opcoes: ["", "Renda Fixa", "Renda Variável", "Internacional", "Cripto", "Previdência"] },
-      { k: "objetivo", r: "Objetivo", onde: "dados" }],
+      { k: "objetivo", r: "Objetivo", onde: "dados" },
+      { k: "duplica_carteira", r: "Já está na carteira?", onde: "raiz", tipo: "check" }],
   },
   veiculo: {
     titulo: "Veículos", cor: "#d0772a", novo: "Adicionar veículo", vazio: "Carros, motos e outros veículos (valor pela tabela FIPE).",
@@ -46,12 +47,9 @@ const SECOES = {
 
 let d, raiz;
 
-let carteira = 0;
-
 export async function render(el) {
   raiz = el;
   d = await apiP("GET", "patrimonio-resumo");
-  try { carteira = (await apiP("GET", "invest/resumo")).totais.patrimonio || 0; } catch { carteira = 0; }
   pintar();
 }
 
@@ -60,6 +58,7 @@ function celula(sec, col, it) {
   const v = col.onde === "raiz" ? it[col.k] : it.dados[col.k];
   const attrs = `data-col="${col.k}" data-onde="${col.onde}" aria-label="${esc(col.r)}"`;
   if (col.tipo === "valor") return `<td style="min-width:110px"><input type="text" inputmode="decimal" class="num" ${attrs} value="${num2(v || 0)}"></td>`;
+  if (col.tipo === "check") return `<td style="text-align:center"><input type="checkbox" class="chk" ${attrs} ${v ? "checked" : ""} title="Marque se este item já está lançado na carteira de Investimentos, para não contar duas vezes"></td>`;
   if (col.tipo === "data") return `<td style="min-width:130px"><input type="date" ${attrs} value="${esc(v || "")}"></td>`;
   if (col.tipo === "select") return `<td style="min-width:120px"><select ${attrs}>${col.opcoes.map((o) => `<option ${o === (v || "") ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></td>`;
   return `<td style="min-width:120px"><input type="text" ${attrs} value="${esc(v || "")}"></td>`;
@@ -76,17 +75,35 @@ function tabelaSecao(chave) {
       : `<div class="vazio"><strong>Nada aqui ainda</strong>${sec.vazio}</div>`}</div></section>`;
 }
 
+function blocoCarteira() {
+  const c = d.carteira;
+  if (!c || (!c.valor_calculado && !c.incluida)) return "";
+  if (c.incluida) {
+    return `<div class="faixa info" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+      <span>Sua carteira em <a href="#/invest">Investimentos</a> soma <strong>${brl(c.total)}</strong> (ativos ${brl(c.ativos)} + caixa ${brl(c.caixa)}) e entra no patrimônio <strong>automaticamente</strong>.
+      ${c.itens_ignorados > 0 ? `${brl(c.itens_ignorados)} em itens marcados como “já está na carteira” ficam de fora para não contar duas vezes.` : "Itens que você lançar à mão e que já estão na carteira podem ser marcados na coluna “Já está na carteira?”."}</span>
+      <button class="btn pequeno" id="carteira-alternar">Não somar a carteira</button></div>`;
+  }
+  return `<div class="faixa atencao" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+    <span>Sua carteira em <a href="#/invest">Investimentos</a> soma <strong>${brl(c.valor_calculado)}</strong>, mas não está no patrimônio.</span>
+    <button class="btn pequeno primario" id="carteira-alternar">Somar a carteira automaticamente</button></div>`;
+}
+
 function pintar() {
   const partes = Object.entries(SECOES).map(([k, s]) => ({ rotulo: s.titulo, valor: d.totais[k], cor: s.cor }));
   raiz.innerHTML = `
     <header class="cabeca"><div><h1>Patrimônio</h1><p class="sub">${esc(S.pessoas.find((p) => p.id === S.pid)?.nome || "")} · tudo o que você tem, num lugar só</p></div></header>
     <section class="painel" id="resumo-patr"></section>
-    ${carteira > 0 ? `<div class="faixa info" style="margin-bottom:14px">Sua carteira detalhada na aba <a href="#/invest">Investimentos</a> soma <strong>${brl(carteira)}</strong>.
-      Ela não é somada aqui: se quiser que o patrimônio use esse valor, atualize a linha correspondente em “Investimentos” abaixo.</div>` : ""}
+    ${blocoCarteira()}
     ${Object.keys(SECOES).map(tabelaSecao).join("")}`;
   pintarResumo();
   raiz.onchange = onChange;
   raiz.onclick = onClick;
+  $("#carteira-alternar", raiz)?.addEventListener("click", () => tentar(async () => {
+    await apiP("PUT", "config", { carteira_no_patrimonio: d.carteira.incluida ? 0 : 1 });
+    d = await apiP("GET", "patrimonio-resumo");
+    pintar();
+  }));
 }
 
 function pintarResumo() {
@@ -102,7 +119,7 @@ async function onChange(e) {
   const chave = tr.dataset.secao, id = Number(tr.dataset.id);
   const it = d.secoes[chave].find((x) => x.id === id);
   const col = SECOES[chave].colunas.find((c) => c.k === el.dataset.col);
-  const valor = col.tipo === "valor" ? lerValor(el.value) : el.value;
+  const valor = col.tipo === "valor" ? lerValor(el.value) : col.tipo === "check" ? (el.checked ? 1 : 0) : el.value;
   const corpo = {};
   if (col.onde === "raiz") corpo[col.k] = valor;
   else corpo.dados = { ...it.dados, [col.k]: valor };
@@ -116,6 +133,7 @@ async function onChange(e) {
   if (col.tipo === "valor") el.value = num2(valor);
   d = await apiP("GET", "patrimonio-resumo");
   pintarResumo();
+  if (col.tipo === "check") pintar();
   const custo = $(`[data-custo="${id}"]`, raiz);
   const atual = d.secoes[chave].find((x) => x.id === id);
   if (custo && atual) custo.innerHTML = `<strong>${brl(atual.custo_anual || 0)}</strong>`;
