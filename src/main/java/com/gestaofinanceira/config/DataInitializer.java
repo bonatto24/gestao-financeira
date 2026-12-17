@@ -74,20 +74,25 @@ public class DataInitializer implements CommandLineRunner {
         } else {
             log.info("Administrador '{}' criado (alias '{}').", login, alias);
         }
-        if (admin == null || arquivoLegado == null || arquivoLegado.isBlank()) {
+        if (admin == null) {
             return;
         }
         Long contaId = admin.getId();
         if (db.count("SELECT COUNT(*) FROM pessoas WHERE conta_id=?", contaId) > 0) {
-            log.info("Importação legada ignorada: a conta do administrador já tem dados.");
+            log.info("Conta do administrador já tem dados: nada a importar.");
             return;
         }
-        Path arq = Path.of(arquivoLegado);
-        if (!Files.isRegularFile(arq)) {
+        if (arquivoLegado != null && !arquivoLegado.isBlank()) {
+            Path arq = Path.of(arquivoLegado);
+            if (Files.isRegularFile(arq)) {
+                var resumo = tx.execute(st -> importador.importar(contaId, arq));
+                log.info("Importação legada concluída: {}", resumo);
+                return;
+            }
             log.warn("APP_LEGACY_IMPORT_FILE não encontrado: {}", arquivoLegado);
-            return;
         }
-        var resumo = tx.execute(st -> importador.importar(contaId, arq));
-        log.info("Importação legada concluída: {}", resumo);
+        // sem backup para importar: a conta começa com uma pessoa, como qualquer conta nova
+        tx.executeWithoutResult(st -> seed.criarPessoa(contaId, nome, Seed.CORES_PESSOAS[0]));
+        log.info("Conta do administrador criada com uma pessoa inicial.");
     }
 }
