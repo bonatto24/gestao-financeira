@@ -75,6 +75,30 @@ class InvestOperacoesApiTest {
         // swing VALE3 (15% de ~R$ 4,99 mil) + day trade ITUB4 (20% de R$ 100) + FII XPML11 (20% de R$ 500); PETR4 fica isenta (vendas < R$ 20 mil)
         assertTrue(total > 800 && total < 950, "DARF do ano esperado perto de R$ 866, veio " + total);
         assertTrue(darf.path("avisos").isEmpty(), "nada ficou fora do cálculo: " + darf.path("avisos"));
+
+        // a tela lê "darf_a_pagar" em cada mês: a soma dos meses precisa bater com o total do ano
+        double somaMeses = 0;
+        for (JsonNode m : darf.path("meses")) {
+            assertTrue(m.has("darf_a_pagar"), "cada mês traz darf_a_pagar (chave que a interface lê): " + m.fieldNames().next());
+            somaMeses += m.path("darf_a_pagar").asDouble();
+        }
+        assertEquals(total, somaMeses, 0.011);
+    }
+
+    @Test
+    void csvDoDarfTrazOsValoresDeCadaMes() throws Exception {
+        Usuario u = suporte.contaEmTeste();
+        long pid = suporte.primeiraPessoa(u);
+        enviar(u, "/api/p/" + pid + "/invest/ops/importar", Map.of("texto", CSV));
+        String csv = mvc.perform(get("/api/p/" + pid + "/invest/export/darf/2026").with(user(u)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String[] linhas = csv.trim().split("\\R");
+        assertTrue(linhas.length >= 3, "cabeçalho + meses com venda: " + csv);
+        for (int i = 1; i < linhas.length; i++) {
+            String[] colunas = linhas[i].split(";", -1);
+            assertTrue(!colunas[0].isBlank() && !colunas[3].isBlank() && !colunas[7].isBlank(),
+                    "competência, imposto bruto e DARF a pagar preenchidos: " + linhas[i]);
+        }
     }
 
     @Test

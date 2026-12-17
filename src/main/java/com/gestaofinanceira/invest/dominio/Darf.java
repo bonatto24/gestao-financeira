@@ -1,5 +1,6 @@
 package com.gestaofinanceira.invest.dominio;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.gestaofinanceira.invest.dominio.PrecoMedio.Venda;
 
 import java.time.LocalDate;
@@ -49,7 +50,7 @@ public final class Darf {
                         double prejuizoAcumulado, String observacao) { }
 
     public record Mes(String competencia, List<Linha> linhas, double impostoBruto, double irrf, double darfCalculado,
-                      double acumuladoDeMesesAnteriores, double darfAPagar, String vencimento, String codigo,
+                      double acumuladoDeMesesAnteriores, @JsonProperty("darf_a_pagar") double darfAPagar, String vencimento, String codigo,
                       boolean acumulouParaDepois, double darfCripto, double ganhoExterior) { }
 
     public static Grupo grupoDaClasse(String chave) {

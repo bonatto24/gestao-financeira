@@ -510,8 +510,8 @@ public class InvestExtras {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> meses = (List<Map<String, Object>>) r.get("meses");
         for (Map<String, Object> m : meses) {
-            csv.linha(m.get("competencia"), m.get("vencimento"), m.get("codigo"), m.get("impostoBruto"), m.get("irrf"), m.get("darfCalculado"),
-                    m.get("acumuladoDeMesesAnteriores"), m.get("darfAPagar"), m.get("darfCripto"), (boolean) m.get("pago") ? "sim" : "não");
+            csv.linha(m.get("competencia"), m.get("vencimento"), m.get("codigo"), m.get("imposto_bruto"), m.get("irrf"), m.get("darf_calculado"),
+                    m.get("acumulado_de_meses_anteriores"), m.get("darf_a_pagar"), m.get("darf_cripto"), (boolean) m.get("pago") ? "sim" : "não");
         }
         return csv;
     }
