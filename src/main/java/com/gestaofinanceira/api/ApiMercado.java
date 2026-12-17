@@ -51,9 +51,12 @@ public class ApiMercado implements Rotas.Modulo {
     public void registrar(Rotas r) {
         r.add("GET", "/api/mercado/config", (q, g) -> mercado.config(q.contaId));
         r.add("PUT", "/api/mercado/config", (q, g) -> mercado.atualizarConfig(q.contaId, q.corpoOuVazio(), q.plano.mercadoCiclo()));
-        r.add("GET", "/api/mercado/categorias", (q, g) -> {
-            mercado.garantir(q.contaId);
-            return q.db.rows("SELECT * FROM mercado_categorias WHERE conta_id=? ORDER BY ordem, id", q.contaId);
+        r.add("GET", "/api/mercado/categorias", (q, g) -> mercado.listarCategorias(q.contaId));
+        r.add("POST", "/api/mercado/categorias", (q, g) -> mercado.criarCategoria(q.contaId, q.corpoOuVazio()));
+        r.add("PUT", "/api/mercado/categorias/(\\d+)", (q, g) -> mercado.editarCategoria(q.contaId, id(g[0]), q.corpoOuVazio()));
+        r.add("DELETE", "/api/mercado/categorias/(\\d+)", (q, g) -> {
+            mercado.excluirCategoria(q.contaId, id(g[0]));
+            return Map.of("ok", true);
         });
 
         r.add("GET", "/api/mercado/resumo/(\\d{4})/(\\d{1,2})", (q, g) -> mercado.resumoCiclo(q.contaId, ano(g[0]), mes(g[1]), q.q("pessoa")));

@@ -38,6 +38,8 @@ public class InvestExtras {
     private final Db db;
     private final Clock clock;
     private final ObjectMapper json;
+    /** Mesmo mapeador, com chaves em snake_case: o resto da API usa nomes assim (darf_a_pagar, carteira_pct...). */
+    private final ObjectMapper snake;
     private final InvestService invest;
     private final double aliqComum;
     private final double aliqDayTrade;
@@ -54,6 +56,7 @@ public class InvestExtras {
         this.db = db;
         this.clock = clock;
         this.json = json;
+        this.snake = json.copy().setPropertyNamingStrategy(com.fasterxml.jackson.databind.PropertyNamingStrategies.SNAKE_CASE);
         this.invest = invest;
         this.aliqComum = aliqComum;
         this.aliqDayTrade = aliqDayTrade;
@@ -152,7 +155,7 @@ public class InvestExtras {
             if (!m.competencia().startsWith(String.format("%04d-", ano))) {
                 continue;
             }
-            Map<String, Object> mm = json.convertValue(m, new TypeReference<Map<String, Object>>() { });
+            Map<String, Object> mm = snake.convertValue(m, new TypeReference<Map<String, Object>>() { });
             Map<String, Object> pago = pagos.get(m.competencia() + "|" + m.codigo());
             mm.put("pago", pago != null && pago.get("pago_em") != null);
             mm.put("pago_em", pago == null ? null : pago.get("pago_em"));
@@ -237,7 +240,7 @@ public class InvestExtras {
             posicoes.add(new Proventos.PosicaoAtual(s(a, "ticker"), s(a, "chave"), d(a, "quantidade"), d(a, "dividendo_12m")));
         }
         Proventos.Calendario cal = Proventos.projetar(cadastrados, historico, posicoes, hoje, meses);
-        Map<String, Object> out = json.convertValue(cal, new TypeReference<Map<String, Object>>() { });
+        Map<String, Object> out = snake.convertValue(cal, new TypeReference<Map<String, Object>>() { });
         // histórico recebido nos últimos 12 meses, por mês
         Map<String, Double> recebido = new TreeMap<>();
         for (Proventos.Registro h : historico) {
@@ -277,7 +280,7 @@ public class InvestExtras {
             (s(r, "indice").equals("CDI") ? cdi : ibov).put(LocalDate.parse(s(r, "data")), d(r, "valor"));
         }
         Benchmark.Resultado res = Benchmark.comparar(fotos, fluxos, cdi, ibov);
-        Map<String, Object> out = json.convertValue(res, new TypeReference<Map<String, Object>>() { });
+        Map<String, Object> out = snake.convertValue(res, new TypeReference<Map<String, Object>>() { });
         out.put("fotos", fotos.size());
         out.put("nota", "A rentabilidade da carteira desconta aportes e retiradas lidos do diário de operações, entre uma foto e a seguinte. "
                 + "Quanto mais fotos (botão “Registrar hoje”), mais fiel a curva. Rentabilidade passada não garante resultado futuro.");

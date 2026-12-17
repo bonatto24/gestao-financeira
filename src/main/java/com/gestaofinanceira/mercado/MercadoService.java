@@ -539,7 +539,11 @@ public class MercadoService {
             novo.put("produto_id", l(produto(conta, idDe(d.get("produto_id"), "Produto não encontrado.")), "id"));
         }
         if (d.containsKey("pessoa_id") && !vazio(d.get("pessoa_id"))) {
-            novo.put("pessoa_id", pagadorValido(conta, d.get("pessoa_id")));
+            long novoPagador = pagadorValido(conta, d.get("pessoa_id"));
+            if (idOuNull(atual, "lancamento_id") != null && !d.containsKey("lancamento_id") && novoPagador != l(atual, "pessoa_id")) {
+                throw new ErroApi("Este item está ligado a um lançamento: quem pagou é quem fez o lançamento. Desligue-o antes de trocar a pessoa.");
+            }
+            novo.put("pessoa_id", novoPagador);
         }
         Long antigo = idOuNull(atual, "lancamento_id");
         if (d.containsKey("lancamento_id")) {
@@ -1245,5 +1249,60 @@ public class MercadoService {
 
     public void limparAjustesLista(long conta) {
         db.exec("UPDATE mercado_lista SET qtd=NULL, estoque=NULL WHERE conta_id=?", conta);
+    }
+
+    // ------------------------------------------------------------ categorias de produtos
+    public List<Map<String, Object>> listarCategorias(long conta) {
+        garantir(conta);
+        return db.rows("SELECT * FROM mercado_categorias WHERE conta_id=? ORDER BY ordem, id", conta);
+    }
+
+    private Map<String, Object> categoria(long conta, long id) {
+        Map<String, Object> r = db.row("SELECT * FROM mercado_categorias WHERE id=? AND conta_id=?", id, conta);
+        if (r == null) {
+            throw new ErroApi("Categoria não encontrada.", 404);
+        }
+        return r;
+    }
+
+    public Map<String, Object> criarCategoria(long conta, Map<String, Object> d) {
+        garantir(conta);
+        String nome = txt(d.get("nome"), 40);
+        if (nome.isEmpty()) {
+            throw new ErroApi("Informe o nome da categoria.");
+        }
+        if (db.existe("SELECT 1 FROM mercado_categorias WHERE conta_id=? AND UPPER(nome)=UPPER(?)", conta, nome)) {
+            throw new ErroApi("Já existe a categoria “" + nome + "”.");
+        }
+        Object ordem = db.val("SELECT COALESCE(MAX(ordem),0)+1 FROM mercado_categorias WHERE conta_id=?", conta);
+        long id = db.insert("mercado_categorias", Db.mapa("conta_id", conta, "nome", nome, "emoji", txt(d.get("emoji"), 8),
+                "categoria_nome", vazio(d.get("categoria_nome")) ? null : txt(d.get("categoria_nome"), 60), "ordem", ordem));
+        return categoria(conta, id);
+    }
+
+    public Map<String, Object> editarCategoria(long conta, long id, Map<String, Object> d) {
+        Map<String, Object> atual = categoria(conta, id);
+        String nome = d.containsKey("nome") ? txt(d.get("nome"), 40) : s(atual, "nome");
+        if (nome.isEmpty()) {
+            throw new ErroApi("Informe o nome da categoria.");
+        }
+        if (db.existe("SELECT 1 FROM mercado_categorias WHERE conta_id=? AND UPPER(nome)=UPPER(?) AND id<>?", conta, nome, id)) {
+            throw new ErroApi("Já existe a categoria “" + nome + "”.");
+        }
+        String emoji = d.containsKey("emoji") ? txt(d.get("emoji"), 8) : s(atual, "emoji");
+        Object geral = d.containsKey("categoria_nome") ? (vazio(d.get("categoria_nome")) ? null : txt(d.get("categoria_nome"), 60)) : atual.get("categoria_nome");
+        db.exec("UPDATE mercado_categorias SET nome=?, emoji=?, categoria_nome=? WHERE id=?", nome, emoji, geral, id);
+        if (!nome.equals(s(atual, "nome"))) {
+            db.exec("UPDATE mercado_produtos SET categoria=? WHERE conta_id=? AND categoria=?", nome, conta, s(atual, "nome"));
+        }
+        return categoria(conta, id);
+    }
+
+    public void excluirCategoria(long conta, long id) {
+        Map<String, Object> c = categoria(conta, id);
+        if (db.existe("SELECT 1 FROM mercado_produtos WHERE conta_id=? AND categoria=?", conta, s(c, "nome"))) {
+            throw new ErroApi("Há produtos nesta categoria. Mova-os para outra antes de excluir.");
+        }
+        db.exec("DELETE FROM mercado_categorias WHERE id=?", id);
     }
 }
