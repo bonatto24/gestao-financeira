@@ -18,8 +18,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write   # só para publicar o log de depuração na branch ci-logs (remover antes de ir para produção)
     steps:
       - uses: actions/checkout@v4
 
@@ -30,11 +28,9 @@ jobs:
           cache: maven
 
       - name: Compilar e testar
-        id: mvn
         shell: bash
         run: |
-          set -o pipefail
-          mvn -B -ntp verify 2>&1 | tee build.log
+          mvn -B -ntp verify
 
       - name: Enviar relatórios de teste quando falhar
         if: failure()
@@ -44,27 +40,4 @@ jobs:
           path: target/surefire-reports
 
       - name: Docker build
-        id: docker
         run: docker build -t gestao-financeira:ci .
-
-      - name: Publicar log do build (depuração)
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/feature/java-saas'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          mkdir -p /tmp/cilog
-          tail -n 900 build.log > /tmp/cilog/build-tail.log || true
-          # jar para teste de interface fora do CI (temporario; a branch ci-logs sera apagada)
-          J=$(ls target/gestao-financeira-*.jar 2>/dev/null | grep -v original | head -1 || true)
-          if [ -n "$J" ] && [ "$(stat -c %s "$J")" -lt 95000000 ]; then cp "$J" /tmp/cilog/app.jar; fi
-          for f in target/surefire-reports/*.txt; do
-            if [ -f "$f" ] && grep -qE "FAIL|ERROR" "$f"; then cp "$f" /tmp/cilog/; fi
-          done
-          echo "run=$GITHUB_RUN_ID sha=$GITHUB_SHA status=${{ job.status }} mvn=${{ steps.mvn.outcome }} docker=${{ steps.docker.outcome }}" > /tmp/cilog/INFO.txt
-          cd /tmp/cilog
-          git init -q
-          git checkout -q -b ci-logs
-          git add -A
-          git -c user.name=ci-bot -c user.email=ci-bot@users.noreply.github.com commit -qm "log do CI $GITHUB_SHA"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-logs
