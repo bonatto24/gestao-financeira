@@ -30,6 +30,7 @@ jobs:
           cache: maven
 
       - name: Compilar e testar
+        id: mvn
         shell: bash
         run: |
           set -o pipefail
@@ -43,6 +44,7 @@ jobs:
           path: target/surefire-reports
 
       - name: Docker build
+        id: docker
         run: docker build -t gestao-financeira:ci .
 
       - name: Publicar log do build (depuração)
@@ -59,7 +61,7 @@ jobs:
           for f in target/surefire-reports/*.txt; do
             if [ -f "$f" ] && grep -qE "FAIL|ERROR" "$f"; then cp "$f" /tmp/cilog/; fi
           done
-          echo "run=$GITHUB_RUN_ID sha=$GITHUB_SHA status=${{ job.status }}" > /tmp/cilog/INFO.txt
+          echo "run=$GITHUB_RUN_ID sha=$GITHUB_SHA status=${{ job.status }} mvn=${{ steps.mvn.outcome }} docker=${{ steps.docker.outcome }}" > /tmp/cilog/INFO.txt
           cd /tmp/cilog
           git init -q
           git checkout -q -b ci-logs
