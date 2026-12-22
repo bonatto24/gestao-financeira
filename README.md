@@ -82,7 +82,7 @@ O app **se recusa a subir em produção** se faltar chave, se a URL não for `ht
 
 ## 3. Seus dados anteriores (opcional, só na primeira subida)
 
-Veja [docs/MIGRACAO-DOS-DADOS.md](docs/MIGRACAO-DOS-DADOS.md). Resumo: o arquivo `backup-para-importar-no-java.json` (que você recebe fora do git) é lido uma única vez, quando a conta do administrador ainda está vazia, apontando `APP_LEGACY_IMPORT_FILE` para ele. **Os dados de investimento antigos não são importados**, como você pediu: a carteira começa vazia e você relança as operações (ou importa o CSV da corretora).
+Veja [docs/MIGRACAO-DOS-DADOS.md](docs/MIGRACAO-DOS-DADOS.md). Resumo: depois de subir o app, entre como administrador e use **Configurações → Importar backup** para enviar o arquivo `backup-para-importar-no-java.json` (que você recebe fora do git). Só funciona numa conta ainda sem dados. Alternativa: apontar `APP_LEGACY_IMPORT_FILE` para o arquivo no servidor. **Os dados de investimento antigos não são importados**, como você pediu: a carteira começa vazia e você relança as operações (ou importa o CSV da corretora).
 
 ## 4. Cobrança com Mercado Pago (para vender assinaturas)
 

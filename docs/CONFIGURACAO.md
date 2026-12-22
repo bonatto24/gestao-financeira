@@ -23,7 +23,7 @@ Leitura em `application.properties` (padrões entre parênteses). Em produção,
 | `APP_ADMIN_ALIAS` | `admin` | Segundo login que também entra |
 | `APP_ADMIN_NAME` | `Pedro Bonatto` | Nome exibido |
 | `APP_ADMIN_EMAIL` | vazio | E-mail da conta (recuperação de senha e Mercado Pago) |
-| `APP_LEGACY_IMPORT_FILE` | vazio | Caminho do `backup-para-importar-no-java.json`. Lido uma vez, se a conta do administrador estiver vazia |
+| `APP_LEGACY_IMPORT_FILE` | vazio | Caminho do `backup-para-importar-no-java.json` no servidor. Lido na subida, só se a conta do administrador estiver sem dados (alternativa ao botão Configurações → Importar backup); remova depois |
 | `APP_LEGACY_MERCADO_CICLO_DIA` | `20` | Dia em que começa o ciclo do mercado da conta importada (20 = do dia 20 ao 19; 1 = mês de calendário). Depois da importação, mude em Mercado → Ciclo e categorias |
 
 ## Planos e cobrança

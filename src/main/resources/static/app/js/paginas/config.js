@@ -47,7 +47,15 @@ function pintar() {
     <section class="secao"><div class="painel"><h2>Seus dados</h2>
       <p class="mudo" style="margin:6px 0 12px">Os dados ficam guardados na sua conta, no servidor. Baixe uma cópia completa em um arquivo sempre que quiser.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="baixar">${icone("baixar")}Baixar cópia dos dados (.json)</button>
-        <a class="btn" href="/conta">Conta, plano e senha</a></div></div></section>`;
+        <a class="btn" href="/conta">Conta, plano e senha</a></div></div></section>
+    ${S.usuario?.admin ? `
+    <section class="secao"><div class="painel"><h2>Importar backup</h2>
+      <p class="mudo" style="margin:6px 0 12px">Traz para esta conta os dados de um arquivo de backup (.json), como o que o botão acima baixa. Só funciona numa conta que ainda não tem nenhum lançamento, cartão, meta, patrimônio ou item de mercado, para nunca duplicar nem apagar nada. Investimentos que estiverem no arquivo são ignorados.</p>
+      <div class="linha-campos">
+        <div class="campo"><label for="imp-arq">Arquivo de backup (.json)</label><input id="imp-arq" type="file" accept=".json,application/json"></div>
+        <div class="campo"><label for="imp-dia">O ciclo do mercado começa no dia</label><input id="imp-dia" inputmode="numeric" value="20">
+          <span class="dica">Com 20, o ciclo vai do dia 20 ao dia 19 do mês seguinte. Use 1 para o mês de calendário.</span></div></div>
+      <div style="margin-top:12px"><button class="btn primario" id="importar">Importar backup</button></div></div></section>` : ""}`;
 
   const lerCfg = () => Object.fromEntries([...raiz.querySelectorAll("[data-cfg]")].map((i) => [i.dataset.cfg, lerValor(i.value)]));
   raiz.querySelectorAll("[data-cfg^=pct]").forEach((i) => i.addEventListener("input", () => {
@@ -77,6 +85,21 @@ function pintar() {
       await tentar(() => api("DELETE", `/api/pessoas/${p.id}`));
       S.pid = null; await rotear();
     }
+  });
+  $("#importar", raiz)?.addEventListener("click", async () => {
+    const arq = $("#imp-arq", raiz).files[0];
+    if (!arq) return aviso("Escolha primeiro o arquivo de backup (.json).", true);
+    if (arq.size > 4.5 * 1024 * 1024) return aviso("O arquivo é grande demais (limite de 5 MB).", true);
+    const dia = Number($("#imp-dia", raiz).value.trim());
+    if (!Number.isInteger(dia) || dia < 1 || dia > 28) return aviso("O ciclo do mercado começa entre o dia 1 e o dia 28.", true);
+    let dados;
+    try { dados = JSON.parse(await arq.text()); } catch { return aviso("Esse arquivo não é um JSON válido.", true); }
+    if (!dados || dados.formato !== "gestao-financeira-backup") return aviso("Esse arquivo não é um backup do Gestão Financeira.", true);
+    if (!(await confirmar("Importar este backup?", "Os dados do arquivo serão trazidos para esta conta. A pessoa em branco, as categorias e a regra do orçamento criadas automaticamente serão substituídas pelas do arquivo. Isso só é permitido porque a conta ainda não tem dados.", "Importar"))) return;
+    const r = await tentar(() => api("POST", `/api/conta/importar-backup?ciclo_dia=${dia}`, dados));
+    if (!r) return;
+    aviso(`Backup importado: ${r.pessoas} pessoas, ${r.lancamentos} lançamentos e ${r.mercado} itens de mercado.`);
+    S.pid = null; await rotear();
   });
   $("#baixar", raiz).onclick = async () => {
     const dados = await tentar(() => api("GET", "/api/backup"));

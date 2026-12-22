@@ -19,7 +19,7 @@ Organizado por **quando** fazer. Cada item diz por que importa. O que já foi fe
 
 | # | O quê | Por quê |
 | --- | --- | --- |
-| B1 | **Tela de restaurar backup** (hoje só existe o download) | Hoje um erro seu na conta só se desfaz pelo importador de linha de comando |
+| B1 | **Restaurar backup sobre uma conta que já tem dados** (substituir ou mesclar) | O botão Importar backup (Configurações) já restaura o arquivo, mas só numa conta sem dados; um erro numa conta em uso ainda não se desfaz por tela |
 | B2 | **Verificação de e-mail** no cadastro | Evita contas com e-mail de terceiros e reduz abuso do teste grátis |
 | B3 | **2FA (TOTP)**, ao menos opcional | Sistema financeiro só com senha é o maior risco restante |
 | B4 | **Dependabot + CodeQL** (`.github/dependabot.yml`; *Settings → Code security*) | Varredura de dependências e de código sem esforço |

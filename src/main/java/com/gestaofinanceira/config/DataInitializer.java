@@ -81,24 +81,22 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
         Long contaId = admin.getId();
-        if (db.count("SELECT COUNT(*) FROM pessoas WHERE conta_id=?", contaId) > 0) {
+        if (!importador.contaSemDados(contaId)) {
             log.info("Conta do administrador já tem dados: nada a importar.");
             return;
         }
         if (arquivoLegado != null && !arquivoLegado.isBlank()) {
             Path arq = Path.of(arquivoLegado);
             if (Files.isRegularFile(arq)) {
-                var resumo = tx.execute(st -> {
-                    var r = importador.importar(contaId, arq);
-                    // o mercado da casa do dono começa no ciclo dele (padrão: do dia 20 ao 19); 1 = mês de calendário
-                    int dia = Math.min(Math.max(cicloDiaMercado, 1), 28);
-                    db.exec("UPDATE mercado_config SET ciclo_dia_inicio=? WHERE conta_id=?", dia, contaId);
-                    return r;
-                });
-                log.info("Importação legada concluída: {} (ciclo do mercado: dia {})", resumo, Math.min(Math.max(cicloDiaMercado, 1), 28));
+                // conta ainda de fábrica (inclusive com a pessoa em branco criada numa subida anterior): importa por cima dela
+                var resumo = tx.execute(st -> importador.importarEmContaSemDados(contaId, arq, cicloDiaMercado));
+                log.info("Importação legada concluída: {} (ciclo do mercado: dia {})", resumo, resumo == null ? "?" : resumo.get("ciclo_do_mercado_dia"));
                 return;
             }
             log.warn("APP_LEGACY_IMPORT_FILE não encontrado: {}", arquivoLegado);
+        }
+        if (db.count("SELECT COUNT(*) FROM pessoas WHERE conta_id=?", contaId) > 0) {
+            return;   // conta vazia que já tem a pessoa inicial
         }
         // sem backup para importar: a conta começa com uma pessoa, como qualquer conta nova
         tx.executeWithoutResult(st -> seed.criarPessoa(contaId, nome, Seed.CORES_PESSOAS[0]));

@@ -48,6 +48,73 @@ public class ImportadorLegado {
         this.json = json;
     }
 
+    /** Tabelas com dados que a pessoa digitou (ligadas a uma pessoa da conta). Configurações e categorias padrão não contam. */
+    private static final String[] DADOS_POR_PESSOA = {"lancamentos", "fixas", "cartoes", "metas", "parcelamentos", "patrimonio",
+            "objetivos_ano", "invest_ativos", "invest_ops", "invest_caixa", "invest_movs", "invest_notas", "invest_snapshots",
+            "invest_proventos", "invest_darf"};
+    /** Dados do mercado da casa (ligados à conta). */
+    private static final String[] DADOS_POR_CONTA = {"mercado_itens", "mercado_produtos", "mercado_lista"};
+
+    /**
+     * A conta ainda está "de fábrica"? Vale quando não há nenhum lançamento, cartão, meta, item de mercado etc. A pessoa inicial
+     * em branco, as categorias padrão e as configurações criadas automaticamente não contam como dados.
+     */
+    public boolean contaSemDados(long contaId) {
+        for (String t : DADOS_POR_PESSOA) {
+            Db.validarIdentificador(t);
+            if (db.count("SELECT COUNT(*) FROM " + t + " WHERE pessoa_id IN (SELECT id FROM pessoas WHERE conta_id=?)", contaId) > 0) {
+                return false;
+            }
+        }
+        for (String t : DADOS_POR_CONTA) {
+            Db.validarIdentificador(t);
+            if (db.count("SELECT COUNT(*) FROM " + t + " WHERE conta_id=?", contaId) > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Importa o backup numa conta que ainda não tem dados: primeiro remove o que foi criado automaticamente (pessoa inicial,
+     * categorias e configurações padrão, mercado) e depois importa. Recusa se a conta já tiver dados, para nunca duplicar nem apagar
+     * nada do usuário. Deve rodar dentro de uma transação (erro = nada muda). {@code cicloDia} é o dia em que o ciclo do mercado começa.
+     */
+    public Map<String, Object> importarEmContaSemDados(long contaId, JsonNode raiz, int cicloDia) {
+        validar(raiz);
+        if (!contaSemDados(contaId)) {
+            throw new ErroApi("Esta conta já tem dados. A importação só funciona numa conta vazia, para não duplicar nem apagar nada. "
+                    + "Se quiser mesmo importar, apague os dados da conta primeiro ou use outra conta.", 409);
+        }
+        for (String t : new String[]{"mercado_itens", "mercado_lista", "mercado_apelidos", "mercado_produtos", "mercado_categorias", "mercado_config"}) {
+            Db.validarIdentificador(t);
+            db.exec("DELETE FROM " + t + " WHERE conta_id=?", contaId);
+        }
+        db.exec("DELETE FROM pessoas WHERE conta_id=?", contaId);
+        Map<String, Object> resumo = importar(contaId, raiz);
+        int dia = Math.min(Math.max(cicloDia, 1), 28);
+        db.exec("UPDATE mercado_config SET ciclo_dia_inicio=? WHERE conta_id=?", dia, contaId);
+        resumo.put("ciclo_do_mercado_dia", dia);
+        return resumo;
+    }
+
+    /** O mesmo, lendo o backup de um arquivo (usado na subida do servidor com APP_LEGACY_IMPORT_FILE). */
+    public Map<String, Object> importarEmContaSemDados(long contaId, Path arquivo, int cicloDia) {
+        JsonNode raiz;
+        try (InputStream in = Files.newInputStream(arquivo)) {
+            raiz = json.readTree(in);
+        } catch (IOException e) {
+            throw new ErroApi("Não foi possível ler o arquivo de backup.");
+        }
+        return importarEmContaSemDados(contaId, raiz, cicloDia);
+    }
+
+    private static void validar(JsonNode raiz) {
+        if (raiz == null || !FORMATO.equals(raiz.path("formato").asText()) || !raiz.path("tabelas").isObject()) {
+            throw new ErroApi("Arquivo de backup inválido. Use o arquivo .json gerado por “Baixar cópia dos dados”.");
+        }
+    }
+
     public Map<String, Object> importar(long contaId, Path arquivo) {
         try (InputStream in = Files.newInputStream(arquivo)) {
             return importar(contaId, json.readTree(in));
@@ -57,9 +124,7 @@ public class ImportadorLegado {
     }
 
     public Map<String, Object> importar(long contaId, JsonNode raiz) {
-        if (raiz == null || !FORMATO.equals(raiz.path("formato").asText()) || !raiz.path("tabelas").isObject()) {
-            throw new ErroApi("Arquivo de backup inválido.");
-        }
+        validar(raiz);
         JsonNode t = raiz.get("tabelas");
         Map<String, Object> resumo = new LinkedHashMap<>();
 

@@ -22,13 +22,17 @@ Na versão Python o mercado era por pessoa. Na versão web ele é **da casa**: o
 
 ## Como importar (uma vez)
 
-1. Suba o app em produção como no README, **sem** `APP_LEGACY_IMPORT_FILE`, e confirme que o login funciona (`/entrar`, usuário `pedro.bonatto`).
-   *Se já entrou e a conta tem uma pessoa vazia criada automaticamente, vá para o passo 3 antes de lançar qualquer coisa.*
-2. Escolha **uma** das formas:
-   - **A. Volume na Railway (mais simples):** crie um *Volume* montado em `/data`, envie o JSON para `/data/backup-para-importar-no-java.json` (ex.: `railway run` / shell do serviço) e defina `APP_LEGACY_IMPORT_FILE=/data/backup-para-importar-no-java.json`.
-   - **B. Importar pelo seu computador:** com Java 21 e Maven, rode o app localmente apontando para o banco de produção (use a *URL pública/TCP proxy* do PostgreSQL da Railway em `JDBC_DATABASE_URL`, `JDBC_DATABASE_USERNAME`, `JDBC_DATABASE_PASSWORD`), com `APP_LEGACY_IMPORT_FILE` apontando para o arquivo no seu computador e `APP_ADMIN_PASSWORD` igual à de produção. Pare o app assim que o log mostrar “Importação legada concluída”.
-3. Para refazer a importação: a importação só roda quando a conta do administrador **não tem nenhuma pessoa**. Se precisar repetir, apague as pessoas do administrador pela tela de Configurações (ou use um banco novo) e reinicie.
-4. Depois de importar, **remova** `APP_LEGACY_IMPORT_FILE` e apague o arquivo do servidor.
+**O jeito mais simples: pelo próprio app.** Suba o app em produção como no README (sem `APP_LEGACY_IMPORT_FILE`), entre como administrador (`pedro.bonatto`) e vá em **Configurações → Importar backup**:
+
+1. Escolha o arquivo `backup-para-importar-no-java.json`.
+2. Confira o dia em que o ciclo do mercado começa (20 = do dia 20 ao dia 19 do mês seguinte; 1 = mês de calendário).
+3. Clique em **Importar backup** e confirme. A tela mostra quantas pessoas, lançamentos e itens de mercado entraram.
+
+Regras de segurança do botão: só o administrador vê e pode usar; só funciona numa conta **sem dados** (nenhum lançamento, cartão, meta, patrimônio, investimento ou item de mercado), então nunca duplica nem apaga o que você já tem; a pessoa em branco, as categorias e a regra do orçamento que o app cria sozinho na primeira subida são substituídas pelas do arquivo; se algo falhar no meio, nada é gravado. O arquivo pode ter até 5 MB. Cada importação fica registrada na auditoria.
+
+**Alternativa sem tela (variável de ambiente):** defina `APP_LEGACY_IMPORT_FILE` com o caminho do JSON no servidor (na Railway, um *Volume* montado em `/data` e `APP_LEGACY_IMPORT_FILE=/data/backup-para-importar-no-java.json`) e reinicie. A importação roda na subida, também só se a conta do administrador estiver sem dados, e usa `APP_LEGACY_IMPORT_FILE` + `APP_LEGACY_MERCADO_CICLO_DIA` (padrão 20). Depois de importar, **remova** a variável e apague o arquivo do servidor.
+
+Para repetir uma importação é preciso uma conta sem dados (banco novo ou outra conta de administrador); o app não apaga dados existentes para importar por cima.
 
 ## Conferência rápida depois de importar
 
@@ -41,4 +45,4 @@ Na versão Python o mercado era por pessoa. Na versão web ele é **da casa**: o
 
 ## Backup e restauração
 
-`GET /api/backup` (botão em Configurações → Backup) baixa um JSON de **toda a conta**. A tela de restauração ainda não existe (está no [ROADMAP](ROADMAP.md)); por enquanto o arquivo serve para guardar e para o importador acima.
+`GET /api/backup` (botão em Configurações → Backup) baixa um JSON de **toda a conta**. O mesmo arquivo pode ser lido de volta pelo administrador em **Configurações → Importar backup**, mas só numa conta sem dados. A restauração por cima de uma conta que já tem dados (substituir ou mesclar) ainda não existe (veja o [ROADMAP](ROADMAP.md)).
