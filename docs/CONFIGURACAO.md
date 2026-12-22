@@ -9,7 +9,7 @@ Leitura em `application.properties` (padrões entre parênteses). Em produção,
 | ⚠ `SPRING_PROFILES_ACTIVE` | `dev` | `prod` liga PostgreSQL, cookie `Secure`, `forward-headers` e o validador de produção |
 | ⚠ `APP_BASE_URL` | `http://localhost:8080` | URL pública (`https://…`, sem barra). Usada em links de e-mail, retorno do pagamento e sitemap |
 | ⚠ `APP_ENCRYPTION_KEY` | chave de desenvolvimento | 32+ caracteres. `openssl rand -base64 32`. **Trocar a chave torna ilegíveis os campos já cifrados** |
-| ⚠ `PGHOST` `PGPORT` `PGDATABASE` `PGUSER` `PGPASSWORD` | — | PostgreSQL (a Railway injeta). Alternativa: `JDBC_DATABASE_URL`, `JDBC_DATABASE_USERNAME`, `JDBC_DATABASE_PASSWORD` |
+| ⚠ `PGHOST` `PGPORT` `PGDATABASE` `PGUSER` `PGPASSWORD` | — | PostgreSQL (na Railway, referencie as variáveis do serviço do banco, ex.: `${{Postgres.PGHOST}}`). Alternativa: `JDBC_DATABASE_URL`, `JDBC_DATABASE_USERNAME`, `JDBC_DATABASE_PASSWORD` |
 | ⚠ `TRUSTED_PROXY_HOPS` | `1` | Proxies confiáveis na frente do app (Railway = 1; Railway + Cloudflare = 2) |
 | `PORT` | `8080` | Porta HTTP |
 | `APP_ZONE` (propriedade `app.zone`) | `America/Sao_Paulo` | Fuso do app e da JVM |

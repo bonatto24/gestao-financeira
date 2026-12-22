@@ -56,7 +56,17 @@ Este é o checklist para colocar no ar. Ele está na ordem em que deve ser feito
 
 ## 1. Banco de dados (obrigatório)
 
-Crie um PostgreSQL (na Railway: *New → Database → PostgreSQL*) e ligue ao serviço. A Railway injeta `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`, que o perfil `prod` já lê. O Flyway cria as 30 tabelas na primeira subida.
+Crie um PostgreSQL (na Railway: *New → Database → PostgreSQL*) no mesmo projeto do app. **A Railway não copia as variáveis do banco para o serviço do app sozinha**: no serviço do app, em *Variables*, crie cinco variáveis que apontam para o serviço do banco (troque `Postgres` pelo nome exato do serviço de banco no seu projeto):
+
+| Variável do app | Valor (referência) |
+|---|---|
+| `PGHOST` | `${{Postgres.PGHOST}}` |
+| `PGPORT` | `${{Postgres.PGPORT}}` |
+| `PGDATABASE` | `${{Postgres.PGDATABASE}}` |
+| `PGUSER` | `${{Postgres.PGUSER}}` |
+| `PGPASSWORD` | `${{Postgres.PGPASSWORD}}` |
+
+O perfil `prod` já lê essas cinco. O Flyway cria as 30 tabelas na primeira subida.
 
 ## 2. Variáveis obrigatórias em produção
 
