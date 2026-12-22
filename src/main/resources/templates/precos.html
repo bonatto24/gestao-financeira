@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Planos e preços | Gestão Financeira', 'Compare os planos Grátis, Plus e Família: pessoas na conta, ciclo do mercado, cotações automáticas, DARF, projeções e exportação em CSV.', '/precos')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('precos')}"></header>
+<main id="conteudo" class="miolo">
+  <h1>Planos e preços</h1>
+  <p class="lide">Comece grátis. Os planos pagos são mensais, sem fidelidade, e podem ser cancelados na página da conta.</p>
+
+  <div class="tabela-rolavel">
+  <table class="comparar">
+    <caption class="so-leitor">Comparação dos recursos de cada plano</caption>
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        <th scope="col" th:each="p : ${planos}">
+          <span class="nome-plano" th:text="${p.rotulo()}">Plano</span>
+          <span class="preco" th:text="${p.pago()} ? ${catalogo.precoTexto(p)} : 'R$ 0,00'">R$ 0</span>
+          <span class="miudo" th:text="${p.pago()} ? 'por mês' : 'para sempre'">por mês</span>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Pessoas na mesma conta</th><td th:each="p : ${planos}" th:text="${p.maxPessoas()}">1</td></tr>
+      <tr><th scope="row">Ativos na carteira de investimentos</th><td th:each="p : ${planos}" th:text="${p.maxAtivos() > 1000} ? 'Ilimitados' : ${p.maxAtivos()}">10</td></tr>
+      <tr><th scope="row">Finanças de cada pessoa: lançamentos, cartões, parcelas, metas, patrimônio</th><td th:each="p : ${planos}"><span class="sim" aria-label="Incluído">Incluído</span></td></tr>
+      <tr><th scope="row">Mercado da casa: produtos, preços por loja e lista de compras</th><td th:each="p : ${planos}"><span class="sim" aria-label="Incluído">Incluído</span></td></tr>
+      <tr><th scope="row">Ciclo do mercado personalizado (ex.: dia 20 ao 19)</th><td th:each="p : ${planos}"><span th:class="${p.mercadoCiclo()} ? 'sim' : 'nao'" th:text="${p.mercadoCiclo()} ? 'Incluído' : 'Não incluído'">-</span></td></tr>
+      <tr><th scope="row">Atualização automática de cotações e índices</th><td th:each="p : ${planos}"><span th:class="${p.cotacoesAutomaticas()} ? 'sim' : 'nao'" th:text="${p.cotacoesAutomaticas()} ? 'Incluído' : 'Não incluído'">-</span></td></tr>
+      <tr><th scope="row">Projeções, calendário de proventos, DARF e comparação com CDI e Ibovespa</th><td th:each="p : ${planos}"><span th:class="${p.projecoesEFerramentas()} ? 'sim' : 'nao'" th:text="${p.projecoesEFerramentas()} ? 'Incluído' : 'Não incluído'">-</span></td></tr>
+      <tr><th scope="row">Visão geral de todas as pessoas</th><td th:each="p : ${planos}"><span th:class="${p.visaoGeral()} ? 'sim' : 'nao'" th:text="${p.visaoGeral()} ? 'Incluído' : 'Não incluído'">-</span></td></tr>
+      <tr><th scope="row">Exportar para CSV</th><td th:each="p : ${planos}"><span th:class="${p.exportarCsv()} ? 'sim' : 'nao'" th:text="${p.exportarCsv()} ? 'Incluído' : 'Não incluído'">-</span></td></tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td></td>
+        <td th:each="p : ${planos}">
+          <a class="btn" th:href="${logado != null and logado} ? '/conta' : '/cadastro'" th:text="${p.pago()} ? ('Testar ' + ${catalogo.testeDias()} + ' dias') : 'Começar grátis'">Começar</a>
+        </td>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+
+  <p class="miudo">O teste libera o plano Plus por <span th:text="${catalogo.testeDias()}">14</span> dias, sem cartão. Depois dele a conta continua no Grátis, com todos os seus dados.
+    A cobrança é recorrente e processada pelo Mercado Pago.</p>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

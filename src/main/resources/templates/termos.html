@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Termos de Uso | Gestão Financeira', 'Condições de uso do serviço Gestão Financeira: conta, planos, pagamento, cancelamento e responsabilidades.', '/termos')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('termos')}"></header>
+<main id="conteudo" class="miolo texto-legal">
+  <h1>Termos de Uso</h1>
+  <p class="miudo">Última atualização: 17/12/2026. Modelo inicial: revise com um advogado antes de operar comercialmente.</p>
+
+  <h2>1. O serviço</h2>
+  <p><span th:text="${site.nome}">Gestão Financeira</span> é um aplicativo web, oferecido por <strong th:text="${site.empresa}">Pedro Bonatto</strong><span th:if="${site.temDocumento()}"> (documento <span th:text="${site.documento}"></span>)</span>,
+    para organizar finanças pessoais e familiares, o mercado da casa e uma carteira de investimentos. É uma ferramenta de organização e cálculo.</p>
+
+  <h2>2. Conta</h2>
+  <p>Para usar o serviço você cria uma conta com e-mail e senha, informa dados verdadeiros e guarda sua senha em segurança. Você é responsável pelo que acontece na sua conta.
+    Cada conta pode reunir várias pessoas (por exemplo, uma família) dentro dos limites do plano contratado. É preciso ter 18 anos ou mais.</p>
+
+  <h2>3. Planos, pagamento e cancelamento</h2>
+  <p>Há um plano gratuito e planos pagos mensais, com os recursos e preços mostrados na página de <a href="/precos">planos</a>. A cobrança é recorrente e processada pelo Mercado Pago.
+    Você pode cancelar a qualquer momento pela página da conta; o cancelamento vale para as próximas cobranças e os recursos pagos permanecem até o fim do período já pago ou, se a assinatura for encerrada, a conta volta ao plano gratuito, mantendo seus dados.
+    O período de teste, quando oferecido, não exige cartão. Os preços podem mudar, com aviso prévio, valendo para as próximas cobranças.</p>
+
+  <h2>4. Uso permitido</h2>
+  <p>Não é permitido tentar acessar contas de outras pessoas, sobrecarregar o serviço, fazer engenharia reversa, explorar falhas de segurança ou usar o serviço para fins ilegais.
+    Se você encontrar uma falha de segurança, avise o responsável pelo contato abaixo antes de divulgá-la.</p>
+
+  <h2>5. Natureza das informações</h2>
+  <p>Cotações, projeções, comparações com índices e o cálculo estimado de impostos (como o DARF) são <strong>estimativas</strong> feitas a partir dos dados que você informa e de fontes públicas que podem ter atraso ou falhas.
+    Elas não são recomendação de investimento, consultoria tributária nem documento fiscal. Confira os valores e consulte um profissional antes de decidir ou pagar qualquer imposto.</p>
+
+  <h2>6. Seus dados</h2>
+  <p>Os dados que você cadastra continuam sendo seus. Tratamos esses dados conforme a <a href="/privacidade">Política de Privacidade</a>.
+    Você pode baixar uma cópia a qualquer momento e excluir a conta, o que apaga os dados em seguida. Recomendamos manter também cópias suas.</p>
+
+  <h2>7. Disponibilidade e responsabilidade</h2>
+  <p>Buscamos manter o serviço disponível e seguro, mas ele é oferecido “como está”, sem garantia de funcionamento ininterrupto. Na extensão permitida em lei,
+    não respondemos por perdas indiretas, por decisões tomadas com base nas estimativas do aplicativo nem por falhas de serviços de terceiros (provedores de pagamento, de e-mail, de hospedagem e de cotações).</p>
+
+  <h2>8. Encerramento</h2>
+  <p>Podemos suspender ou encerrar contas que violem estes termos, com aviso quando possível. Você pode encerrar a sua a qualquer momento.</p>
+
+  <h2>9. Mudanças</h2>
+  <p>Podemos atualizar estes termos. Mudanças relevantes serão comunicadas no serviço ou por e-mail, e o uso continuado depois do aviso indica concordância.</p>
+
+  <h2>10. Lei aplicável e contato</h2>
+  <p>Estes termos seguem a lei brasileira. Dúvidas e solicitações:
+    <span th:if="${site.temContato()}"><a th:href="'mailto:' + ${site.contato}" th:text="${site.contato}">contato</a></span>
+    <span th:unless="${site.temContato()}">o contato do responsável será informado nesta página.</span></p>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>

@@ -1,77 +1,141 @@
 # Gestão Financeira
 
-Programa local para organizar suas finanças: **várias pessoas no mesmo app, qualquer ano sem criar planilha nova, e tudo gravado no seu computador**. Substitui as planilhas mensais de gestão (painel do mês, balanço anual, metas e patrimônio) por um programa que roda no navegador, sem internet e sem conta.
+Finanças da casa em um só lugar: **cada pessoa com seus lançamentos, o mercado dividido entre quem mora junto, investimentos com imposto e comparação com o CDI, e a visão geral de todo mundo**. Versão web (Java + Spring Boot + PostgreSQL), com contas de usuário e planos de assinatura.
 
-- Nada é enviado para a internet. Os dados ficam num arquivo SQLite na pasta `dados/`.
-- Não precisa instalar bibliotecas: só o Python 3.10 ou mais novo.
-- Cada pessoa tem lançamentos, cartões, metas e patrimônio separados, e a tela **Todas as pessoas** mostra tudo somado.
-- Os meses de qualquer ano aparecem sozinhos: é só navegar para frente ou para trás.
+> A versão que roda 100% no seu computador (Python + SQLite) continua na pasta [`legado-python/`](legado-python/README.md). Os dados dela entram na versão web por importação (veja [Migração dos seus dados](docs/MIGRACAO-DOS-DADOS.md)).
 
-## Como começar
+## Em duas linhas
 
-1. Instale o [Python 3.10+](https://www.python.org/downloads/) (no Windows, marque “Add Python to PATH”).
-2. Baixe este repositório (`git clone` ou o botão **Code → Download ZIP**).
-3. Abra o programa:
-   - **Windows:** dê dois cliques em `iniciar.bat`
-   - **macOS:** dê dois cliques em `iniciar.command` (na primeira vez: botão direito → Abrir; se reclamar de permissão, rode `chmod +x iniciar.command` no Terminal)
-   - **Linux ou terminal:** `./iniciar.sh` ou `python3 -m gestao`
+- **Para você (Pedro):** entre como `pedro.bonatto` ou `admin` com a senha que você definir em `APP_ADMIN_PASSWORD`; seus dados anteriores entram na primeira subida.
+- **Para outras pessoas:** cadastro com 14 dias de teste do plano Plus, depois plano Grátis ou assinatura (Plus e Família) pelo Mercado Pago.
 
-O navegador abre em `http://127.0.0.1:8765`. Para fechar, feche a janela do terminal ou pressione `Ctrl+C`.
+## O que tem
 
-Quer só conhecer? `python3 -m gestao demo` cria uma pessoa de exemplo com dados fictícios.
-
-## O que o programa faz
-
-| Tela | O que tem |
+| Área | O que faz |
 | --- | --- |
-| **Todas as pessoas** | Soma de todo mundo: termômetro e totais do mês, tabela com cada pessoa lado a lado, categorias somadas, o ano mês a mês (saldo geral e o de cada pessoa) e o patrimônio somado. Os dados de cada pessoa continuam separados |
-| **Painel do mês** | Termômetro de gastos (verde até 80%, amarelo até 100%, vermelho acima), receitas, necessidades, desejos, poupança, parcelas e saldo; regra 50/30/20 com quanto ainda resta de cada fatia; limite e fatura de cada cartão; para onde o dinheiro foi, por categoria; gastos por dia; entradas fixas e lançamentos do mês com “pago/recebido”; parcelas do mês |
-| **Balanço anual** | Soma dos 12 meses, termômetro do ano, entradas × saídas, poupado, parcelas, total por cartão, receitas e despesas mês a mês, categorias e objetivos do ano com check |
-| **Metas** | Metas com valor total, progresso, aportes mês a mês (acumulando entre os anos) e ligação de cada aporte de poupança a uma meta |
-| **Patrimônio** | Dinheiro guardado, investimentos, veículos, imóveis e bens de valor, com totais, custo anual (seguro/IPVA, condomínio/IPTU) e composição |
-| **Entradas fixas** | Salário, aluguel, assinaturas… cadastrados uma vez, com “a partir de/até” para valores que mudam |
-| **Parcelas** | Compras parceladas cadastradas uma vez: as parcelas entram sozinhas em cada mês até a última |
-| **Cartões e categorias** | Quantos cartões quiser (limite, fechamento, cor) e categorias editáveis com emoji |
-| **Configurações** | Percentuais 50/30/20, renda planejada, pessoas, backup e importação de planilha |
+| Painel do mês e balanço anual | Termômetro de gastos, regra 50/30/20, cartões, parcelas, entradas fixas, metas, balanço de 12 meses |
+| **Mercado da casa** | Compras item a item; **cada pessoa paga o seu** (vai para as finanças de quem pagou) e **projeção, lista de compras e orçamento são da casa**; categorias de produto (saúde, beleza, pet…); menor preço por loja; **ciclo configurável** (ex.: dia 20 ao dia 19) |
+| **Investimentos** | Carteira por classe, rebalanceamento com aporte, operações, preço médio, projeções de 1 a 30 anos e Monte Carlo; **cotações automáticas pela internet**; **DARF** (ações, day trade, FIIs, ETFs, cripto) com vencimento e “marcar como pago”; **calendário de proventos**; **comparação com CDI e Ibovespa**; **posições reconstruídas a partir das operações**; importação de operações em CSV |
+| **Patrimônio** | Dinheiro guardado, investimentos, veículos, imóveis e bens; **a carteira de investimentos entra sozinha no total** (com opção de desligar e de marcar itens lançados à mão que já estão na carteira) |
+| **Exportação** | CSV de lançamentos, itens do mercado, ativos, operações, proventos e DARF (planos Plus e Família), com proteção contra injeção de fórmulas no Excel |
+| **Conta** | Planos, assinatura, troca de senha, exclusão da conta e de todos os dados (LGPD); área do administrador |
+| **Site** | Página de divulgação, preços, termos, privacidade, SEO (robots, sitemap, dados estruturados) |
 
-### Como funciona o mês
+## Planos
 
-- **Realizado** conta só o que está marcado como pago/recebido; **previsto** conta tudo.
-- Ao abrir um mês pela primeira vez, as entradas fixas válidas nele são criadas. Meses passados nascem como pagos, o mês atual até o dia de hoje, e meses futuros como não pagos.
-- Mudar uma entrada fixa vale para os meses que ainda não foram pagos nem alterados à mão. O que você editou num mês específico não é sobrescrito.
-- O termômetro é `gasto ÷ receitas recebidas`, e o gasto soma necessidades, desejos, poupança e parcelas do cartão. Sem receita recebida, usa a renda planejada.
-- Receitas lançadas no cartão não contam como uso do cartão.
+| | Grátis | Plus | Família |
+| --- | --- | --- | --- |
+| Preço (padrão, configurável) | R$ 0 | R$ 14,90/mês | R$ 24,90/mês |
+| Pessoas na conta | 1 | 3 | 6 |
+| Ativos na carteira | 10 | sem limite | sem limite |
+| Cotações automáticas, projeções, DARF, proventos, CDI/Ibovespa | — | ✔ | ✔ |
+| Ciclo do mercado personalizado (20→19) | — | ✔ | ✔ |
+| Visão de todas as pessoas, exportação CSV | — | ✔ | ✔ |
 
-## Seus dados
+Todo cadastro novo ganha **14 dias de Plus sem cartão**. Os preços e o prazo mudam por variável de ambiente (`PLANO_PLUS_PRECO`, `PLANO_FAMILIA_PRECO`, `PLANO_TESTE_DIAS`). Detalhes em [docs/PLANOS-E-COBRANCA.md](docs/PLANOS-E-COBRANCA.md).
 
-- Ficam em `dados/gestao.db`, ao lado do programa. Para guardar em outro lugar: `python3 -m gestao --dados /caminho/da/pasta` ou a variável `GESTAO_DADOS`.
-- Uma cópia diária é salva em `dados/backups/` (as 14 mais recentes). Em **Configurações** você baixa um backup completo (.json) e restaura quando quiser.
-- A pasta `dados/` e arquivos `.db`, `.xlsx` e `.csv` estão no `.gitignore`: **nunca versione seus dados**, principalmente num repositório público.
+## Rodar no seu computador (desenvolvimento)
 
-### Trazer suas planilhas antigas
-
-Para importar uma planilha `.xlsx` de gestão (abas Jan–Dez, Despesas Fixas, Cartões, Metas, Patrimônio…):
+Precisa de Java 21 e Maven 3.9.
 
 ```bash
-pip install openpyxl
-python3 -m gestao importar "Minha planilha.xlsx" --pessoa "Maria" --ano 2026
+export APP_ADMIN_PASSWORD='uma-senha-forte-com-12-ou-mais-caracteres-1'   # só no primeiro acesso
+mvn spring-boot:run
+# abre http://localhost:8080  → entrar com pedro.bonatto (ou admin)
 ```
 
-Ou em **Configurações → Importar planilha**. Cada planilha vira uma pessoa. O importador confere os totais de cada mês com os da planilha e lista as diferenças e avisos, por exemplo valores digitados como texto (que a planilha original não somava) ou compras parceladas que continuam em andamento mas não foram lançadas em algum mês.
+Sem `SPRING_PROFILES_ACTIVE=prod` o app usa um banco H2 em arquivo (`./data/`, ignorado pelo git) e uma chave de criptografia de desenvolvimento. **Nunca use esse modo com dados de outras pessoas.**
 
-## Segurança
+Testes: `mvn verify` (veja [docs/PLANO-DE-TESTES.md](docs/PLANO-DE-TESTES.md)).
 
-O servidor só aceita conexões do próprio computador (`127.0.0.1`), confere o cabeçalho `Host` e a origem das requisições e exige um cabeçalho próprio em toda alteração, o que impede que outras páginas abertas no navegador mexam nos seus dados. Não há contas nem senhas: quem usa o seu computador acessa os dados.
+---
 
-## Para quem quer mexer no código
+# O que você precisa configurar
 
-```bash
-python3 -m unittest discover -s tests -t . -v
+Este é o checklist para colocar no ar. Ele está na ordem em que deve ser feito. Todos os valores abaixo são **variáveis de ambiente** (na Railway: *Variables*). Nada disso vai para o git; o arquivo [`.env.example`](.env.example) tem só os nomes.
+
+## 1. Banco de dados (obrigatório)
+
+Crie um PostgreSQL (na Railway: *New → Database → PostgreSQL*) e ligue ao serviço. A Railway injeta `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` e `PGPASSWORD`, que o perfil `prod` já lê. O Flyway cria as 30 tabelas na primeira subida.
+
+## 2. Variáveis obrigatórias em produção
+
+| Variável | Para quê | Como gerar |
+| --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE=prod` | Liga PostgreSQL, cookie seguro e as travas de produção | — |
+| `APP_BASE_URL` | URL pública, com `https://`, sem barra no final | ex.: `https://gestao.seudominio.com.br` |
+| `APP_ENCRYPTION_KEY` | Chave AES-256-GCM dos campos sensíveis | `openssl rand -base64 32` — **guarde fora do banco; se perder, os campos cifrados não abrem** |
+| `APP_ADMIN_PASSWORD` | **Senha do `pedro.bonatto`/`admin`** (você define; 12+ caracteres, letras e números). Só é lida quando o administrador ainda não existe | escolha uma senha forte |
+| `TRUSTED_PROXY_HOPS` | Quantos proxies existem na frente do app (Railway = 1; Railway atrás do Cloudflare = 2). Errar isso quebra o limite por IP | — |
+
+O app **se recusa a subir em produção** se faltar chave, se a URL não for `https`, se a senha do administrador for fraca ou se o Mercado Pago estiver ligado sem segredo do webhook (`ProductionConfigValidator`).
+
+## 3. Seus dados anteriores (opcional, só na primeira subida)
+
+Veja [docs/MIGRACAO-DOS-DADOS.md](docs/MIGRACAO-DOS-DADOS.md). Resumo: o arquivo `backup-para-importar-no-java.json` (que você recebe fora do git) é lido uma única vez, quando a conta do administrador ainda está vazia, apontando `APP_LEGACY_IMPORT_FILE` para ele. **Os dados de investimento antigos não são importados**, como você pediu: a carteira começa vazia e você relança as operações (ou importa o CSV da corretora).
+
+## 4. Cobrança com Mercado Pago (para vender assinaturas)
+
+1. Crie uma aplicação em *Mercado Pago → Suas integrações* e copie o **Access Token de produção** para `MP_ACCESS_TOKEN` (use o de teste, que começa com `TEST-`, para ensaiar sem cobrar).
+2. Cadastre o webhook `https://SEU-DOMINIO/webhook/mp/subscription` com o evento de **Planos e assinaturas** e copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
+3. Ajuste `PLANO_PLUS_PRECO`, `PLANO_FAMILIA_PRECO` e `PLANO_TESTE_DIAS` se quiser outros valores.
+
+> **Não foi possível testar esta integração contra o Mercado Pago de verdade** (o ambiente de desenvolvimento não alcança a API). O código está coberto por testes com o Mercado Pago simulado, mas faça uma assinatura de teste ponta a ponta antes de divulgar. Roteiro em [docs/PLANOS-E-COBRANCA.md](docs/PLANOS-E-COBRANCA.md).
+
+## 5. E-mail (recuperação de senha)
+
+Defina `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` e `MAIL_FROM` (qualquer SMTP: Brevo, Mailgun, Amazon SES, Gmail com senha de app). Sem isso, “esqueci a senha” não envia nada.
+
+## 6. Dados da empresa nos Termos e na Privacidade
+
+`EMPRESA_NOME`, `EMPRESA_DOCUMENTO` (CPF/CNPJ) e `EMPRESA_EMAIL` (contato do titular de dados, exigido pela LGPD). **Os textos de Termos e Privacidade são modelos: peça a revisão de um advogado antes de cobrar de terceiros.**
+
+## 7. Cotações (opcional)
+
+- Sem configurar nada, o botão **Atualizar cotações** funciona nos planos Plus e Família usando as APIs públicas (brapi.dev e Banco Central).
+- `BRAPI_TOKEN` aumenta o limite da brapi (recomendado se tiver muitos usuários).
+- `APP_COTACOES_AGENDADOR=true` atualiza todas as carteiras sozinho nos dias úteis às 18h30 (`APP_COTACOES_CRON` muda o horário). **Ligue em uma única instância.**
+
+## 8. Domínio, HTTPS e divulgação
+
+Aponte o domínio para a Railway (HTTPS é automático), confira `APP_BASE_URL`, e siga [docs/DIVULGACAO.md](docs/DIVULGACAO.md): Search Console, sitemap, imagem de compartilhamento, páginas de comparação e roteiro de lançamento.
+
+## Outras variáveis (opcionais)
+
+`APP_ADMIN_USERNAME` (padrão `pedro.bonatto`), `APP_ADMIN_ALIAS` (`admin`), `APP_ADMIN_NAME`, `APP_ADMIN_EMAIL`, `DARF_*` (alíquotas e mínimo do imposto; padrão = lei vigente), `JDBC_DATABASE_URL/USERNAME/PASSWORD` (alternativa a `PG*`). Tabela completa em [docs/CONFIGURACAO.md](docs/CONFIGURACAO.md).
+
+---
+
+# Segurança
+
+Os padrões foram trazidos do seu projeto `impulsoshop`: senhas com BCrypt (custo 12) e política mínima, bloqueio da conta após 5 falhas em 15 minutos, CSRF por cookie, CSP restrita (`script-src 'self'`, sem scripts inline), HSTS, `X-Frame-Options`, `nosniff`, `Referrer-Policy` e `Permissions-Policy`, limite de requisições por IP (login 10/min, cadastro 5/min, API 240 escritas e 600 leituras por minuto), IP real só com proxies confiáveis, criptografia AES-256-GCM de campos sensíveis, webhook com assinatura HMAC que **falha fechado** (sem segredo, recusa tudo), validação de configuração em produção, trilha de auditoria, isolamento total entre contas (toda consulta passa por conta → pessoa), SQL só com parâmetros e nomes de tabela/coluna validados, exclusão da conta com confirmação de senha (LGPD) e `actuator` só com `health`. Detalhes e o que ainda falta em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
+# Qualidade e o que foi (e não foi) verificado
+
+- **Testes automáticos** (JUnit + Spring + H2): domínio (ciclo, nomes de produtos, projeção, DARF, preço médio, proventos, benchmark, planos), segurança (senha, cifra, limite por IP, resolução de IP, validador de produção, assinatura do webhook), API por HTTP (isolamento entre contas, CSRF, limites de plano, erros em JSON, admin, login e bloqueio, cadastro, LGPD, CSV) e mercado da casa. Rodam a cada push no GitHub Actions.
+- **O que não pôde ser verificado aqui:** (1) chamadas reais ao Mercado Pago, à brapi e ao Banco Central — o ambiente de desenvolvimento não alcança esses servidores, então só há testes com respostas simuladas; (2) a interface em outros navegadores, no celular e com o olhar de quem usa: as telas foram percorridas num Chrome automatizado (`scripts/ui/smoke.py`, sem erros de JavaScript nem de HTTP), mas isso não substitui uma conferência visual sua; (3) o regime de imposto de cripto (código de DARF 4600) está marcado “confirme”. Faça um teste manual guiado com o roteiro de [docs/PLANO-DE-TESTES.md](docs/PLANO-DE-TESTES.md).
+- **Conferência com os seus dados (feita):** o app foi iniciado com a importação do seu backup e os resumos mensais, anual e geral (2 pessoas, 2025 a 2027) foram comparados com o cálculo da versão Python sobre o mesmo banco: 77 comparações, nenhuma diferença. O ciclo do mercado 20→19 foi conferido contra a soma direta dos itens, ciclo a ciclo, ao centavo. Esse teste também achou defeitos reais (importação, tela de Configurações, DARF), todos corrigidos e cobertos por testes novos.
+
+# Próximos passos
+
+Lista priorizada, com o que sugiro fazer antes de divulgar, em [docs/ROADMAP.md](docs/ROADMAP.md). Os mais importantes:
+
+1. **Antes de cobrar:** assinatura de teste ponta a ponta no Mercado Pago; revisão jurídica dos Termos/Privacidade; passar pelo roteiro manual no navegador; configurar e-mail.
+2. **Antes de crescer:** limite por IP e sessão em Redis (hoje em memória, vale para uma instância); verificação de e-mail e 2FA; Dependabot/SAST; backup automático do PostgreSQL com teste de restauração; tela de restauração de backup.
+3. **Produto:** importar extrato da corretora (nota de corretagem), alertas de vencimento de DARF por e-mail, metas compartilhadas, app instalável (PWA).
+4. **Plataforma:** migrar para Spring Boot 4.x quando a sua base de dependências estiver estável.
+
+# Estrutura do repositório
+
+```
+src/main/java/...      aplicação (api/, fin/, invest/, mercado/, conta/, billing/, security/, web/, config/, importar/)
+src/main/resources/    templates (site), static/app (SPA), db/migration (Flyway), application*.properties
+src/test/java/...      testes automáticos
+legado-python/         versão local (Python + SQLite) com seus próprios testes
+docs/                  segurança, configuração, planos, testes, roadmap, divulgação, migração
+Dockerfile, railway.json, .github/workflows/
 ```
 
-- `gestao/db.py`: esquema SQLite · `gestao/calc.py`: regras (meses, parcelas, termômetro, metas) · `gestao/api.py`: API JSON · `gestao/server.py`: servidor local
-- `gestao/importar_xlsx.py`: importador · `gestao/web/`: interface (HTML, CSS e JavaScript puro, sem dependências nem CDN)
+Branches: `main` (versão Python original), `feature/gestao-financeira` (Python), `feature/java-saas` (**esta versão**), `dados` (backup antigo que você pediu para subir; contém dados pessoais, o repositório é público).
 
-## Licença
-
-[MIT](LICENSE)
+Licença: MIT — © 2026 Pedro Bonatto.

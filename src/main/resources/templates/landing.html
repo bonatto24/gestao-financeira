@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Gestão Financeira: finanças pessoais, mercado da casa e investimentos', 'Controle as finanças de cada pessoa, divida o mercado da casa por ciclo (ex.: dia 20 ao 19) e acompanhe investimentos e DARF num só lugar. Grátis para começar.', '/')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('inicio')}"></header>
+
+<main id="conteudo">
+  <section class="heroi">
+    <div class="heroi-texto">
+      <h1>Cada um paga o seu.<br>A casa enxerga tudo.</h1>
+      <p class="lide">Suas planilhas de finanças, o mercado da casa e os investimentos em um programa só.
+        Cada pessoa tem o próprio caderno; a lista de compras e a projeção são de todos.</p>
+      <p class="acoes">
+        <a class="btn grande" href="/cadastro">Criar conta grátis</a>
+        <a class="btn-txt" href="/precos">Ver planos</a>
+      </p>
+      <p class="miudo" th:text="'Grátis para uma pessoa. ' + ${catalogo.testeDias()} + ' dias de Plus, sem cartão, ao criar a conta.'">Grátis para uma pessoa.</p>
+    </div>
+
+    <figure class="recibo" aria-label="Exemplo de compra do mercado dividida entre duas pessoas">
+      <div class="recibo-papel">
+        <p class="recibo-cab">MERCADO DA CASA<br><span>ciclo 20/11 a 19/12</span></p>
+        <table>
+          <tbody>
+            <tr><td><i class="p a">A</i>Arroz 5 kg</td><td>29,90</td></tr>
+            <tr><td><i class="p a">A</i>Feijão carioca 1 kg</td><td>8,49</td></tr>
+            <tr><td><i class="p b">B</i>Leite integral 12 un</td><td>64,80</td></tr>
+            <tr><td><i class="p b">B</i>Sabão em pó 1,6 kg</td><td>27,90</td></tr>
+            <tr><td><i class="p a">A</i>Café torrado 500 g</td><td>31,50</td></tr>
+            <tr><td><i class="p b">B</i>Mussarela fatiada</td><td>18,90</td></tr>
+          </tbody>
+        </table>
+        <dl class="recibo-div">
+          <div><dt><i class="p a">A</i>Ana pagou</dt><dd>69,89</dd></div>
+          <div><dt><i class="p b">B</i>Bia pagou</dt><dd>111,60</dd></div>
+          <div class="total"><dt>Mercado do ciclo</dt><dd>181,49</dd></div>
+        </dl>
+        <p class="recibo-proj">Projeção para fechar o ciclo: <b>R$ 640</b><br>Lista da casa: 12 itens, cerca de <b>R$ 215</b></p>
+      </div>
+    </figure>
+  </section>
+
+  <section class="faixa" aria-labelledby="t-substitui">
+    <h2 id="t-substitui">O que ele substitui na sua casa</h2>
+    <ul class="livro">
+      <li>
+        <h3>Uma planilha por pessoa</h3>
+        <p>Receitas, despesas por categoria, cartões, parcelas, metas e patrimônio. Cada pessoa vê o próprio mês e há uma visão geral da família.
+          Quando o ano muda, não é preciso criar nada: o próximo mês simplesmente existe.</p>
+      </li>
+      <li id="mercado">
+        <h3>O caderninho do supermercado</h3>
+        <p>Registre a compra, diga quem pagou e o valor vai para as finanças dessa pessoa. O app reconhece que “mucarela” e “mussarela”
+          são o mesmo produto, lembra o menor preço de cada loja e monta a lista da próxima ida.</p>
+      </li>
+      <li>
+        <h3>A planilha de rebalanceamento</h3>
+        <p>Carteira, meta por classe, aportes sugeridos, proventos, comparação com CDI e Ibovespa e projeções de 1 a 30 anos.
+          A carteira soma sozinha ao patrimônio, sem contar duas vezes.</p>
+      </li>
+      <li>
+        <h3>A conta do imposto no fim do mês</h3>
+        <p>O app apura ganhos de ações, FIIs, ETFs e day trade, aplica as regras de isenção e mostra o DARF estimado, com a data de vencimento.
+          É uma estimativa para você conferir, não um documento fiscal.</p>
+      </li>
+    </ul>
+  </section>
+
+  <section class="ciclo" aria-labelledby="t-ciclo">
+    <div class="ciclo-texto">
+      <h2 id="t-ciclo">O “mês” do mercado é o seu, não o do calendário</h2>
+      <p>Se o seu orçamento vira no dia 20, o mercado também vira. Escolha o dia em que o ciclo começa e o app agrupa as compras, o
+        orçamento e a projeção do jeito que você já pensa: de 20/11 a 19/12 é o ciclo de dezembro.</p>
+      <p>Cada compra pertence a quem pagou. A lista de compras e a projeção são da casa inteira.</p>
+    </div>
+    <div class="ciclo-visual" role="img" aria-label="Linha do tempo de 20 de novembro a 19 de dezembro com compras de Ana e Bia">
+      <div class="trilho">
+        <span class="marca-dia" style="left:0">20/11</span>
+        <span class="marca-dia" style="left:50%">dia 5</span>
+        <span class="marca-dia" style="right:0">19/12</span>
+        <i class="tick a" style="left:6%"></i><i class="tick b" style="left:15%"></i><i class="tick a" style="left:31%"></i>
+        <i class="tick b" style="left:47%"></i><i class="tick a" style="left:58%"></i><i class="tick b" style="left:79%"></i><i class="tick a" style="left:91%"></i>
+      </div>
+      <p class="legenda"><i class="p a">A</i> Ana <i class="p b">B</i> Bia &nbsp; cada marca é uma ida ao mercado</p>
+    </div>
+  </section>
+
+  <section class="faixa" aria-labelledby="t-planos">
+    <h2 id="t-planos">Comece de graça, cresça quando precisar</h2>
+    <div class="planos-resumo">
+      <div th:each="p : ${planos}" class="plano-linha">
+        <h3 th:text="${p.rotulo()}">Plano</h3>
+        <p class="preco" th:text="${p.pago()} ? ${catalogo.precoTexto(p) + ' por mês'} : 'Grátis'">R$ 0</p>
+        <p th:text="${p.maxPessoas() == 1} ? '1 pessoa' : ('Até ' + ${p.maxPessoas()} + ' pessoas')">1 pessoa</p>
+      </div>
+    </div>
+    <p><a class="btn-txt" href="/precos">Comparar o que cada plano inclui</a></p>
+  </section>
+
+  <section class="faixa" aria-labelledby="t-dados">
+    <h2 id="t-dados">Seus dados, tratados com cuidado</h2>
+    <ul class="simples">
+      <li>Senhas guardadas com BCrypt; sessão com cookie protegido e proteção contra requisições forjadas (CSRF).</li>
+      <li>Cabeçalhos de segurança rígidos (CSP sem scripts embutidos, HSTS, proteção contra clickjacking).</li>
+      <li>Limite de tentativas por IP e bloqueio temporário depois de várias senhas erradas.</li>
+      <li>Você baixa uma cópia de todos os seus dados quando quiser e pode excluir a conta, apagando tudo, pela página da conta.</li>
+      <li>Pagamentos da assinatura são processados pelo Mercado Pago: o app nunca vê nem guarda dados de cartão.</li>
+    </ul>
+  </section>
+
+  <section class="faixa" aria-labelledby="t-faq">
+    <h2 id="t-faq">Perguntas frequentes</h2>
+    <details><summary>Preciso informar cartão para testar?</summary>
+      <p>Não. Ao criar a conta você ganha o período de teste do plano Plus sem informar pagamento. Ao final dele, a conta continua no plano Grátis e seus dados ficam guardados.</p></details>
+    <details><summary>Posso levar meus dados embora?</summary>
+      <p>Sim. A página da conta baixa um arquivo com tudo o que você cadastrou, e os relatórios principais exportam para CSV nos planos pagos.</p></details>
+    <details><summary>As cotações são em tempo real?</summary>
+      <p>Não. Elas são atualizadas quando você pede (ou em intervalos, se o administrador ligar o agendador) e vêm de uma fonte pública que pode ter atraso ou ficar fora do ar. Você sempre pode digitar o preço à mão.</p></details>
+    <details><summary>O cálculo do DARF é oficial?</summary>
+      <p>É uma estimativa baseada nas regras gerais para pessoa física (isenção de R$ 20 mil em vendas de ações no mês, 15% e 20% de alíquota, compensação de prejuízos). Casos especiais exigem um contador. Confira sempre antes de pagar.</p></details>
+    <details><summary>Posso cancelar quando quiser?</summary>
+      <p>Sim, pela página da conta, sem multa. O acesso aos recursos pagos vale enquanto a assinatura estiver ativa.</p></details>
+  </section>
+
+  <section class="chamada">
+    <h2>Chega de abrir quatro planilhas para saber se o mês fechou.</h2>
+    <p><a class="btn grande" href="/cadastro">Criar conta grátis</a></p>
+  </section>
+</main>
+
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+<script type="application/ld+json" th:inline="text">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"[[${site.nome}]]","applicationCategory":"FinanceApplication",
+ "operatingSystem":"Web","inLanguage":"pt-BR","url":"[[${site.baseUrl}]]",
+ "description":"Finanças pessoais, mercado da casa com ciclo configurável e investimentos num só lugar.",
+ "offers":[{"@type":"Offer","name":"Grátis","price":"0","priceCurrency":"BRL"},
+ {"@type":"Offer","name":"Plus","price":"[[${catalogo.plus()}]]","priceCurrency":"BRL"},
+ {"@type":"Offer","name":"Família","price":"[[${catalogo.familia()}]]","priceCurrency":"BRL"}]}
+</script>
+</body>
+</html>

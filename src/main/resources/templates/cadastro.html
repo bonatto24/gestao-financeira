@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos :: cabeca('Criar conta grátis | Gestão Financeira', 'Crie sua conta grátis e organize as finanças da casa: cada pessoa com o seu caderno, mercado e investimentos num só lugar.', '/cadastro')}"></head>
+<body class="pagina">
+<header th:replace="~{fragmentos :: topo('cadastro')}"></header>
+<main id="conteudo" class="form-pagina">
+  <h1>Criar conta grátis</h1>
+  <p class="lide">Você ganha <span th:text="${catalogo.testeDias()}">14</span> dias do plano Plus, sem informar cartão.</p>
+  <p class="aviso erro" th:if="${erro}" th:text="${erro}" role="alert">Erro</p>
+  <form th:action="@{/cadastro}" method="post" class="form">
+    <label for="nome">Seu nome</label>
+    <input id="nome" name="nome" type="text" autocomplete="name" required maxlength="120" th:value="${nome}">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" autocomplete="email" required maxlength="160" th:value="${email}">
+    <label for="senha">Senha</label>
+    <input id="senha" name="senha" type="password" autocomplete="new-password" required minlength="10" maxlength="128" aria-describedby="dica-senha">
+    <p id="dica-senha" class="miudo">Pelo menos 10 caracteres, sem ser uma senha comum nem conter seu nome ou e-mail.</p>
+    <div class="armadilha" aria-hidden="true"><label for="website">Não preencha este campo</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+    <label class="marcar"><input type="checkbox" name="aceito" value="1" required>
+      <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span></label>
+    <button class="btn grande" type="submit">Criar conta</button>
+  </form>
+  <p class="links">Já tem conta? <a href="/entrar">Entrar</a></p>
+</main>
+<footer th:replace="~{fragmentos :: rodape}"></footer>
+</body>
+</html>
